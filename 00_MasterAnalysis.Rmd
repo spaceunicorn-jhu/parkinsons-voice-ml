@@ -1,0 +1,44 @@
+---
+title: "Parkinson's Disease Prediction Using Voice Recordings"
+subtitle: "Group Machine Learning Analysis"
+output:
+  html_document:
+    theme: flatly
+    highlight: tango
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    code_folding: show
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+```{r, child="01_InitialEDA.Rmd"}
+```
+
+```{r, child="02_Preprocessing.Rmd"}
+```
+
+```{r, child="03_ProcessedEDA.Rmd"}
+```
+
+```{r, child="04_Logistic.Rmd"}
+```
+
+```{r, child="05_RandomForest.Rmd"}
+```
+
+```{r, child="06_KNN.Rmd"}
+```
+
+```{r, child="07_SVM.Rmd"}
+```
+
+```{r, child="08_ModelComparison.Rmd"}
+```
+
+```{r, child="09_FinalPredictions.Rmd"}
+```

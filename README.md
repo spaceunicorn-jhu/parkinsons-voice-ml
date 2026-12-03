@@ -1,2 +1,6 @@
+# Predicting Parkinson's Disease Using Voice Recordings
 # parkinsons-voice-ml
-PH1976 final project: Parkinson's disease prediction using voice features
+PH1976 — Fundamentals of Data Analytics and Predictions
+
+Project deadline: December 14, 2026
+

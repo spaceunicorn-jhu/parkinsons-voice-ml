@@ -1,0 +1,43 @@
+# K-Nearest Neighbors (KNN)
+
+## Load packages
+```{r, include=FALSE}
+library(tidyverse)
+library(caret)
+```
+
+## Load data
+```{r, include=FALSE}
+# Do NOT re-split data; use pre-split sets and CV folds from 02_Preprocessing.Rmd
+train_data <- read.csv("data/train.csv", stringsAsFactors = TRUE)
+test_data  <- read.csv("data/test.csv", stringsAsFactors = TRUE)
+cv_folds   <- readRDS("data/cv_folds.rds")
+```
+
+## Analysis
+```{r}
+set.seed(123)
+
+# Include scaling/normalization INSIDE resampling/CV (e.g., preProcess = c("center", "scale") or step_normalize())
+
+```
+
+## Results
+```{r}
+# Test diagnostics: confusion matrix, CV accuracy vs. k plot, optimal k summary
+```
+
+## Export outputs
+```{r, include=FALSE}
+# Save figure (PNG, 300 dpi)
+# ggplot2::ggsave("figures/06_knn_diagnostic.png", width = 8, height = 5, dpi = 300)
+
+# Save metrics: Model, AIC, BIC, CV_Error, Accuracy, Balanced_Accuracy, Sensitivity, Specificity, ROC_AUC
+# write.csv(metrics_table, "results/knn_metrics.csv", row.names = FALSE)
+
+# Save patient-level out-of-fold predictions: Model, id, Fold, Actual, Predicted, Prob_Class1
+# write.csv(preds_table, "results/knn_preds.csv", row.names = FALSE)
+
+# Save final model fitted on the full training dataset using optimal hyperparameters.
+# saveRDS(final_model, "results/knn_model.rds")
+```

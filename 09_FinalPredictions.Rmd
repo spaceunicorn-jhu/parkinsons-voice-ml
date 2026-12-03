@@ -1,0 +1,38 @@
+# 09_FinalPredictions
+
+## Load packages
+```{r 09_FinalPredictions_1, include=FALSE}
+library(tidyverse)
+```
+
+## Load data
+```{r 09_FinalPredictions_2, include=FALSE}
+test_data <- read.csv("data/test.csv", stringsAsFactors = TRUE)
+```
+
+## Load Selected Model
+```{r 09_FinalPredictions_3}
+# Load the final model selected in 08_ModelComparison.Rmd.
+# Ensure the model was fitted using the full training dataset (after optimal hyperparameters were selected using CV)
+```
+
+## Final Predictions
+```{r 09_FinalPredictions_4}
+# Apply preprocessing parameters (e.g., mean, SD) calculated from the full training dataset, after hyperparameter selection.
+# Generate patient-level predictions using the selected model.
+# Assign class (1 = PD, 0 = no PD).
+```
+
+## Verify Predictions
+```{r 09_FinalPredictions_5}
+# Verify one prediction per test patient.
+# Verify that all test patient IDs are represented.
+# Verify that all predicted outcomes are either 0 or 1.
+# Verify that there are no missing predictions.
+# Verify that the submission contains exactly two columns: id, class.
+```
+
+## Export Outputs
+```{r 09_FinalPredictions_6}
+# write.csv(final_predictions, "results/final_predictions.csv", row.names = FALSE)
+```

@@ -1,0 +1,74 @@
+# 01_InitialEDA
+
+```{r 01_InitialEDA_setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Load packages
+
+```{r 01_InitialEDA_1}
+library(tidyverse)
+```
+
+## Load data
+
+```{r 01_InitialEDA_2}
+train_raw <- read.csv(
+  "data/pd_speech_features_trainPh1976.csv"
+)
+
+test_raw <- read.csv(
+  "data/pd_speech_features_test_with-no-label_Ph1976.csv"
+)
+```
+
+## Sample Structure and Data Integrity (Regina)
+
+```{r 01_InitialEDA_3}
+
+```
+
+## Outcome Distribution and Class Imbalance (Regina)
+
+```{r 01_InitialEDA_4}
+
+```
+
+## Missingness (Regina)
+
+```{r 01_InitialEDA_5}
+
+```
+
+## Feature Distributions and Outliers (Jiawei)
+
+```{r 01_InitialEDA_6}
+
+```
+
+## Feature Correlations and Redundancy (Jiawei)
+
+```{r 01_InitialEDA_7}
+
+```
+
+## Within-Patient Feature Variability (Jiawei)
+
+```{r 01_InitialEDA_8}
+
+```
+
+## Export outputs
+
+```{r 01_InitialEDA_9}
+# TEMPLATE FOR GRAPHS
+# Export figures (PNG, 300 dpi)
+# ggplot2::ggsave('figures/figure_name.png',
+#                 width = 8, height = 5, dpi = 300)
+
+# Export numerical results and tables (CSV)
+# write.csv(results_table,
+#           'results/table_name.csv',
+#           row.names = FALSE)
+```
+

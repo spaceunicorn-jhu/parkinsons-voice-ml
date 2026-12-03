@@ -1,0 +1,69 @@
+# 03_ProcessedEDA
+
+```{r 03_ProcessedEDA_setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Load packages
+
+```{r 03_ProcessedEDA_1}
+library(tidyverse)
+```
+
+## Load data
+
+```{r 03_ProcessedEDA_2, eval=FALSE}
+train_data <- read.csv("data/train.csv", stringsAsFactors = TRUE)
+test_data <- read.csv("data/test.csv", stringsAsFactors = TRUE)
+```
+
+## Patient-Level Sample Size (Regina)
+
+```{r 03_ProcessedEDA_3}
+
+```
+
+## Outcome Distribution (Regina)
+
+```{r 03_ProcessedEDA_4}
+
+```
+
+## Missingness (Regina)
+
+```{r 03_ProcessedEDA_5}
+
+```
+
+## Processed Feature Distributions (Jiawei)
+
+```{r 03_ProcessedEDA_6}
+
+```
+
+## Feature Correlations and Redundancy (Jiawei)
+
+```{r 03_ProcessedEDA_7}
+
+```
+
+## Feature Variability by Outcome (Jiawei)
+
+```{r 03_ProcessedEDA_8}
+
+```
+
+## Export outputs
+
+```{r 03_ProcessedEDA_9}
+# TEMPLATE FOR GRAPHS
+# Export figures (PNG, 300 dpi)
+# ggplot2::ggsave('figures/figure_name.png',
+#                 width = 8, height = 5, dpi = 300)
+
+# Export numerical results and tables (CSV)
+# write.csv(results_table,
+#           'results/table_name.csv',
+#           row.names = FALSE)
+```
+

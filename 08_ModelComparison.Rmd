@@ -1,0 +1,120 @@
+# 08_ModelComparison
+
+## Load packages
+```{r, include=FALSE}
+library(tidyverse)
+library(knitr)
+library(pROC)
+
+models <- c("logistic", "randomforest", "knn", "svm")
+required_files <- c(
+  paste0("results/", models, "_metrics.csv"),
+  paste0("results/", models, "_preds.csv")
+)
+stopifnot(all(file.exists(required_files)))
+```
+
+## Evaluation Criteria
+We evaluate all four candidate models using shared, stratified, patient-level cross-validation and standardized performance metrics.
+* **Model Fit / Complexity:** AIC and BIC (applicable to parametric models like Logistic Regression; `NA` for non-parametric models).
+* **Resampling Performance:** Cross-Validation Error (`CV_Error`).
+* **Classification Metrics:** Accuracy, Balanced Accuracy, Sensitivity, Specificity, and ROC-AUC.
+
+## Standardized Model Outputs
+Each model script (`04`–`07`) exports two standardized CSVs to `results/` so they can be programmatically combined below:
+1. `results/<model>_metrics.csv`: One-row summary data frame with columns `Model`, `AIC`, `BIC`, `CV_Error`, `Accuracy`, `Balanced_Accuracy`, `Sensitivity`, `Specificity`, `ROC_AUC`.
+2. `results/<model>_preds.csv`: Patient-level out-of-fold predictions with columns `Model`, `id`, `Fold`, `Actual`, `Predicted`, `Prob_Class1`.
+
+```{r, include=FALSE}
+# Read and bind all 1-row metric CSVs into one master comparison data frame
+metric_files <- paste0("results/", models, "_metrics.csv")
+comparison_df <- purrr::map_dfr(metric_files, read.csv) %>%
+  arrange(desc(ROC_AUC))
+
+# Read and bind patient-level out-of-fold predictions for overlaid ROC curves
+pred_files <- paste0("results/", models, "_preds.csv")
+all_preds_df <- purrr::map_dfr(pred_files, read.csv)
+```
+
+## Performance Comparison
+```{r}
+# Include majority-class baseline based on patient-level training data.
+# Display formatted master comparison table (sorted by ROC-AUC)
+comparison_df %>%
+  mutate(across(where(is.numeric), ~ round(.x, 4))) %>%
+  knitr::kable(
+    caption = "Cross-Validation Performance Comparison Across All Four Models",
+    align = "lcccccccc"
+  )
+```
+
+## Comparative Visualizations
+```{r, fig.width=8, fig.height=5}
+# Plot A: Overlaid ROC Curves
+roc_plot <- all_preds_df %>%
+  group_by(Model) %>%
+  group_map(~ {
+    roc_obj <- pROC::roc(.x$Actual, .x$Prob_Class1, quiet = TRUE)
+    tibble(
+      Model = .y$Model,
+      Specificity = roc_obj$specificities,
+      Sensitivity = roc_obj$sensitivities,
+      AUC = round(as.numeric(pROC::auc(roc_obj)), 3)
+    )
+  }) %>%
+  bind_rows() %>%
+  mutate(Model_Label = paste0(Model, " (AUC = ", AUC, ")")) %>%
+  ggplot(aes(x = 1 - Specificity, y = Sensitivity, color = Model_Label)) +
+  geom_line(linewidth = 1.1) +
+  geom_abline(linetype = "dashed", color = "gray50") +
+  labs(
+    title = "ROC Curve Comparison Across Models",
+    x = "False Positive Rate (1 - Specificity)",
+    y = "True Positive Rate (Sensitivity)",
+    color = "Model"
+  ) +
+  theme_minimal()
+
+print(roc_plot)
+ggsave("figures/08_roc_comparison.png", roc_plot, width = 8, height = 5, dpi = 300)
+```
+
+```{r, fig.width=8, fig.height=5}
+# Plot B: Grouped Bar Chart of Key Classification Metrics
+metrics_plot <- comparison_df %>%
+  select(Model, Accuracy, Balanced_Accuracy, Sensitivity, Specificity, ROC_AUC) %>%
+  pivot_longer(-Model, names_to = "Metric", values_to = "Score") %>%
+  ggplot(aes(x = Metric, y = Score, fill = Model)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  coord_cartesian(ylim = c(0, 1)) +
+  labs(
+    title = "Cross-Validation Classification Metrics by Model",
+    x = NULL,
+    y = "Score"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 20, hjust = 1))
+
+print(metrics_plot)
+ggsave("figures/08_metrics_comparison.png", metrics_plot, width = 8, height = 5, dpi = 300)
+```
+
+## Final Model Selection
+```{r}
+# Programmatically identify the top-performing model based on primary criterion (ROC-AUC)
+best_model_row <- comparison_df %>%
+  slice_max(order_by = ROC_AUC, n = 1, with_ties = FALSE)
+
+best_model_name <- best_model_row$Model
+```
+
+**Proposed primary selection criterion:** ROC-AUC (pending Checkpoint 2).
+
+* **Final Model Selection:** Pending model comparison and joint review.
+* **Trade-offs & Justification:** Compare predictive performance, interpretability, sensitivity and specificity, and stability across CV folds.
+
+## Export outputs
+```{r, include=FALSE}
+# Save consolidated comparison table for final reporting
+write.csv(comparison_df, "results/08_model_comparison.csv", row.names = FALSE)
+```

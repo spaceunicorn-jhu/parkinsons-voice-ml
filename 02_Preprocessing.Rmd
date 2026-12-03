@@ -1,0 +1,75 @@
+# 02_Preprocessing
+
+## Load packages
+
+```{r 02_Preprocessing_1}
+library(tidyverse)
+library(caret)
+```
+
+## Load raw data
+
+```{r 02_Preprocessing_2}
+train_raw <- read.csv("data/pd_speech_features_trainPh1976.csv")
+test_raw <- read.csv("data/pd_speech_features_test_with-no-label_Ph1976.csv")
+```
+
+## Duplicate Handling (Jiawei)
+
+```{r 02_Preprocessing_3}
+
+```
+
+## Missing Data Handling (Jiawei)
+
+```{r 02_Preprocessing_4}
+# Assess missingness and implement agreed handling procedures.
+# Fit any data-dependent imputation within CV training folds.
+```
+
+## Outlier Handling (Jiawei)
+
+```{r 02_Preprocessing_5}
+# Apply agreed outlier handling procedures.
+# Estimate any data-dependent thresholds within CV training folds.
+```
+
+## Repeated Recordings (Jiawei)
+
+```{r 02_Preprocessing_6}
+
+```
+
+## Export Preprocessed Datasets (Jiawei)
+
+```{r 02_Preprocessing_7}
+# Required for 03-07.
+# write.csv(train_data, "data/train.csv", row.names = FALSE)
+# write.csv(test_data, "data/test.csv", row.names = FALSE)
+```
+
+## Patient-Level CV Fold Generation (Regina)
+
+```{r 02_Preprocessing_8}
+# Wait for Jiawei's finalized train_data before generating CV folds.
+# Assign patients, not individual recordings, to CV folds (patient-level).
+# Preserve class (PD) proportions across CV folds (stratified).
+# Use identical CV folds across all models (shared).
+```
+
+## CV Fold Verification (Regina)
+
+```{r 02_Preprocessing_9}
+# Checks: 
+# Every patient belongs to exactly one validation fold
+# PD proportions are comparable across folds .
+# All recordings from each patient belong to the same fold.
+```
+
+## Export CV Folds (Regina)
+
+```{r 02_Preprocessing_10}
+# This step is necessary for 04-07 Analyses
+# saveRDS(cv_folds, "data/cv_folds.rds")
+```
+

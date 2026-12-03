@@ -48,3 +48,8 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+# Project-specific exclusions
+*.html
+.DS_Store
+.positai/
