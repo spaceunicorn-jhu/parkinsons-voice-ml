@@ -1,7 +1,13 @@
 # 01_InitialEDA
 
 ```{r 01_InitialEDA_setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = TRUE,
+  comment = NA,
+  collapse = TRUE
+)
 ```
 
 ## Load packages
@@ -25,19 +31,88 @@ test_raw <- read.csv(
 ## Sample Structure and Data Integrity (Regina)
 
 ```{r 01_InitialEDA_3}
+cat("\n--- Dataset Dimensions ---\n")
+cat("Training:", dim(train_raw), "\n")
+cat("Test:", dim(test_raw), "\n")
 
+cat("\n--- Number of Unique Patients ---\n")
+cat("Training:", n_distinct(train_raw$id), "\n")
+cat("Test:", n_distinct(test_raw$id), "\n")
+
+cat("\n--- Patient ID Ranges ---\n")
+cat("Training:", range(train_raw$id), "\n")
+cat("Test:", range(test_raw$id), "\n")
+
+cat("\n--- Recordings per Patient: Training ---\n")
+train_raw %>%
+  count(id, name = "recordings") %>%
+  count(recordings, name = "patients") %>%
+  print()
+
+cat("\n--- Recordings per Patient: Test ---\n")
+test_raw %>%
+  count(id, name = "recordings") %>%
+  count(recordings, name = "patients") %>%
+  print()
+
+cat("\n--- Patients with Inconsistent Outcome Labels ---\n")
+train_raw %>%
+  group_by(id) %>%
+  summarize(n_classes = n_distinct(class)) %>%
+  filter(n_classes > 1) %>%
+  print()
+
+cat("\n--- Number of Exact Duplicate Rows ---\n")
+cat("Training:", sum(duplicated(train_raw)), "\n")
+cat("Test:", sum(duplicated(test_raw)), "\n")
+
+cat("\n--- Duplicate Recordings: Training ---\n")
+train_raw %>%
+  filter(duplicated(train_raw) |
+           duplicated(train_raw, fromLast = TRUE)) %>%
+  select(id, gender, class, PPE, DFA, RPDE) %>%
+  print()
 ```
 
 ## Outcome Distribution and Class Imbalance (Regina)
 
 ```{r 01_InitialEDA_4}
+cat("\n--- Patient-Level Outcome Distribution ---\n")
 
+outcome_table <- train_raw %>%
+  distinct(id, class) %>%
+  count(class, name = "patients") %>%
+  mutate(
+    proportion = patients / sum(patients),
+    percentage = round(proportion * 100, 2)
+  )
+
+print(outcome_table)
+
+cat("\n--- Majority-Class Baseline Accuracy ---\n")
+cat(round(max(outcome_table$proportion) * 100, 2), "%\n")
 ```
 
 ## Missingness (Regina)
 
 ```{r 01_InitialEDA_5}
+cat("\n--- Total Missing Values ---\n")
+cat("Training:", sum(is.na(train_raw)), "\n")
+cat("Test:", sum(is.na(test_raw)), "\n")
 
+cat("\n--- Variables with Missing Values: Training ---\n")
+print(colSums(is.na(train_raw))[colSums(is.na(train_raw)) > 0])
+
+cat("\n--- Variables with Missing Values: Test ---\n")
+print(colSums(is.na(test_raw))[colSums(is.na(test_raw)) > 0])
+
+cat("\n--- Missing Values Excluding Outcome ---\n")
+cat("Training:", sum(is.na(select(train_raw, -class))), "\n")
+cat("Test:", sum(is.na(select(test_raw, -class))), "\n")
+
+cat("\n--- Rows with Missing Values Excluding Outcome ---\n")
+cat("Training:", sum(!complete.cases(select(train_raw, -class))), "\n")
+cat("Test:", sum(!complete.cases(select(test_raw, -class))), "\n")
 ```
 
 ## Feature Distributions and Outliers (Jiawei)
