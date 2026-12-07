@@ -235,7 +235,7 @@ print(head(pairs, 30))
 # redundancy
 cat("\n--- Redundant Predictor Clusters (|r| >= 0.9) ---\n")
 
-hc <- hclust(as.dist(1 - abs(cor_mat)), method = "average")
+hc <- hclust(as.dist(1 - abs(corr_matrix)), method = "average")
 clusters <- cutree(hc, h = 0.1)   # 1 - |r| <= 0.1  <=>  |r| >= 0.9
 
 cluster_tbl <- data.frame(feature = names(clusters), cluster = clusters) %>%
