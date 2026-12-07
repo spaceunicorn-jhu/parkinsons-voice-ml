@@ -116,7 +116,6 @@ cat("Test:", sum(!complete.cases(select(test_raw, -class))), "\n")
 ```
 
 ## Feature Distributions and Outliers (Jiawei)
-
 ```{r 01_InitialEDA_6}
 feature_cols <- train_raw %>%
   select(where(is.numeric)) %>%
@@ -142,6 +141,7 @@ write.csv(summary_numeric,
           row.names = FALSE)
 
 # subset summary
+cat("\n--- Predictor Distributions by Subset) ---\n")
 var_book <- read_excel("PD_variable book.xlsx", sheet = "Sheet1") %>%
   select(variable, subset = `feature subset`) %>%
   fill(subset, .direction = "down") %>%
@@ -185,7 +185,7 @@ cat("Predictors with > 5% outliers:", sum(outliers$pct_out > 5, na.rm = TRUE), "
 
 ```{r 01_InitialEDA_7}
 
-cat("\n--- Correlation Among Numeric Predictors ---\n")
+cat("\n--- Correlation among Numeric Predictors ---\n")
 
 # full correlation matrix
 corr_matrix <- cor(
@@ -228,13 +228,12 @@ cat("Number of clusters at |r| >= 0.9:", length(unique(clusters)), "\n")
 table(table(clusters))
 
 # NEED TO SELECT PREDICTOR PER CLUSTER
-
 ```
 
 ## Within-Patient Feature Variability (Jiawei)
 
 ```{r 01_InitialEDA_8}
-cat("\n--- Within-Patient Feature Variability ---\n")
+cat("\n--- Within-Patient Predictor Variability ---\n")
 
 # ICC one way random effects ANOVA
 icc_oneway <- function(df, feature, patient_col = "id", k = 3) {
