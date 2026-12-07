@@ -119,6 +119,26 @@ cat("Test:", sum(!complete.cases(select(test_raw, -class))), "\n")
 
 ## Feature Distributions and Outliers (Jiawei)
 ```{r 01_InitialEDA_6}
+cat("\n--- Training Set Categorical Data Summary) ---\n")
+train_raw %>%
+  distinct(id, gender) %>%
+  count(gender, name = "patients") %>%
+  mutate(
+    proportion = patients / sum(patients),
+    percentage = round(proportion * 100, 2)
+  ) %>%
+  print()
+
+cat("\n--- Test Set Categorical Data Summary) ---\n")
+test_raw %>%
+  distinct(id, gender) %>%
+  count(gender, name = "patients") %>%
+  mutate(
+    proportion = patients / sum(patients),
+    percentage = round(proportion * 100, 2)
+  ) %>%
+  print()
+
 feature_cols <- train_raw %>%
   select(where(is.numeric)) %>%
   select(-any_of(c("id", "gender", "class"))) %>%
