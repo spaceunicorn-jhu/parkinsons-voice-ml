@@ -8,6 +8,7 @@ knitr::opts_chunk$set(
   comment = NA,
   collapse = TRUE
 )
+library(readxl)
 ```
 
 ## Load packages
