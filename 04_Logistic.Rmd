@@ -4,14 +4,9 @@
 The code below is not final; it establishes the shared analytical framework. Hyperparameter values are placeholders, and the results are subject to further model development, tuning, and review.
 
 <!--
-Hi Jiawei, I've provided starter code to establish a consistent
-analytical framework across files 04-07 and facilitate model
-comparison in file 08 (using caret).
+Hi Jiawei, I've provided starter code to establish a consistent analytical framework across files 04-07 and facilitate model comparison in file 08 (using caret).
 
-Please feel free to modify the hyperparameter tuning grid,
-algorithm-specific modeling procedures, and diagnostic
-analyses, and add any additional analyses you think would
-be useful. The candidate hyperparameter values provided
+Please feel free to modify the hyperparameter tuning grid, algorithm-specific modeling procedures, and diagnostic analyses, and add any additional analyses you think would be useful. The candidate hyperparameter values provided
 here are just placeholders.
 
 However, please do NOT change the following:
