@@ -10,13 +10,17 @@ Please feel free to modify the hyperparameter tuning grid, algorithm-specific mo
 here are just placeholders.
 
 However, please do NOT change the following:
-- Data loading and predictor/outcome definitions
-- Shared cv_control object and training data row order
-- AUC as the primary hyperparameter selection metric
-- Data-dependent preprocessing within cross-validation
-- Standardized metrics_table and preds_table calculations/ formats
-- Output filenames and file paths
-- Export of the complete fitted caret model object
+However, please do NOT change the following:
+• Data loading and predictor/outcome definitions (X_train, Y_train)
+• Shared CV fold assignments (cv_control) and training data row order
+• Model fitting and tuning using caret::train()
+• AUC as the primary hyperparameter selection metric (metric = "ROC")
+• Data-dependent preprocessing within CV (preProcess)
+• CV settings for probability estimation and out-of-fold predictions (classProbs = TRUE, summaryFunction = twoClassSummary, savePredictions = "final"), already established in cv_control
+• Standardized metrics_table and preds_table calculations and formats
+• Output filenames and file paths
+• Export of the complete fitted caret model object (final_model)
+
 
 Thank you! -Regina
 -->
