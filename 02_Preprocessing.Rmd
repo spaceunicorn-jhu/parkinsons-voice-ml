@@ -17,17 +17,26 @@ test_raw <- read.csv("data/pd_speech_features_test_with-no-label_Ph1976.csv")
 ## Preprocessing Decisions
 
 Based on our initial EDA on the training data (01_InitialEDA), we will implement preprocessing and modeling as follows:
-*1. Standardization.* Since the predictors show extremely different scales, we will standardize predictors for three analyses: logistic regression, KNN, and SVM. Standardization is not necessary for Random Forests, as it is a tree-based method that depends on the ranking of predictor values, not their scale. Note: Standardization will not be done in global preprocessing here (file 02), but rather, within the individual analyses (files 04-07) using the caret package.
-*2. Outliers.* Among 752 predictors, 422 (56%) have more than 5% of their values classified as outliers based on the 1.5 x IQR convention. However, extreme values alone don't establish measurement error, and they may contain relevant information for prediction. As a result, we have chosen to retain them.
-*3. Addressing High Redundancy.*. Among 752 predictors, 452 (60%) belong to multi-member clusters, indicating substantial redundancy. To address this, instead of feature reduction at the preprocessing stage, we will use individual approaches appropriate for each method. Specifically, for initial model development, we will implement elastic net in logistic regression, mtry tuning for random forests, principal components analysis (PCA) before K Nearest Neighbors (KNN), and regularization in support vector machines (SVM) analyses. (Note, however, that tuning mtry in Random Forests and regularization and SVM do not directly reduce the number of predictors. Rather, by controlling model complexity, they could address instability and overfitting.) 
-*4. Within-Patient Feature Variability.* Of 752 predictors, 291 (39%) had ICC estimates under 0.5, indicating high within-patient variability relative to between-patient variability. Since variability may be partly caused by random measurement error, we will aggregate the data at a patient level, averaging feature values across repeat measurements for each patient. After this transformation step, each patient will have 1, and not 3, observations. (Note, we understand that this approach also has limitations, namely, that averaging could remove informative within-patient variability which might be predictive of PD.) This aggregation will be performed here  as a preprocessing step (file 02).
-*5. Cross Validation Structure.* The caret package will be used to establish a consistent cross validation structure throughout model development, comparison, and evaluation. With a consistent cross-validation structure, we can maintain data separation between training and validation data, minimize data leakage risk, and facilitate comparability across algorithms. Specifically, this structure will be used in data-dependent preprocessing (e.g., standardization and PCA), model fitting, model evaluation, hyperparameter tuning, and model selection. 
-*6. Missing Values.* There were no missing predictor values.
-*7. Duplicates.* There were no duplicate patients. One recording had identical feature values to another recording for the same patient. However, since we could not confirm it as a duplicate, it was retained in the analysis.
+
+*1. Standardization.* Since the predictors show extremely different scales, we will standardize predictors for three analyses: penalized logistic regression, KNN, and SVM. Standardization is not necessary for Random Forests, as it is a tree-based method that depends on the ranking of predictor values, not their scale. Note: Standardization will not be done in global preprocessing here (file 02), but rather, within the individual analyses (files 04-07) using the caret package.
+
+*2. Outliers.* Among 752 acoustic predictors, 422 (56%) have more than 5% of their values classified as outliers based on the 1.5 x IQR convention. However, extreme values alone don't establish measurement error, and they may contain relevant information for prediction. As a result, we have chosen to retain them.
+
+*3. Addressing High Redundancy.*. Among 752 acoustic predictors, 452 (60%) belong to multi-member correlation clusters, indicating potentially substantial redundancy. To address this, instead of feature reduction during global preprocessing, we will use appropriate algorithm-specific approaches: elastic net in logistic regression, mtry tuning for random forests, principal components analysis (PCA) before K Nearest Neighbors (KNN), and regularization in support vector machines (SVM) analyses. (Note, however, that tuning mtry in Random Forests and regularization in SVM do not directly reduce the number of predictors. Rather, by controlling model flexibility, they could address instability and overfitting.) 
+
+*4. Within-Patient Feature Variability.* Of 752 acoustic predictors, 291 (39%) had ICC estimates under 0.5, indicating high within-patient variability relative to between-patient variability. Since variability may be partly caused by random measurement error, we will aggregate the data at a patient level, averaging feature values across repeat measurements for each patient. (Note, we understand that this approach also has limitations, namely, that averaging could remove informative within-patient variability which might be predictive of PD.) This aggregation will be performed here  as a preprocessing step (file 02).
+
+*5. Cross Validation Structure.* The caret package will be used to establish a consistent cross validation structure throughout model development, comparison, and evaluation. With a consistent cross-validation structure, we can (a) maintain data separation between training and validation data (helping to minimize data leakage risk) and (b) facilitate comparability across algorithms. Specifically, this structure will be used in data-dependent preprocessing (e.g., standardization and PCA), model fitting, model evaluation, hyperparameter tuning, and model selection. 
+
+*6. Outcome Imbalance.* Since the majority of the sample (75%) had Parkinson's Disease, we will implement stratified cross-validation so that we maintain comparable outcome distributions across folds. This may improve stability in performance estimates. In addition, we will use AUC to compare models. We will also examine sensitivity, specificity, and balanced accuracy, as overall accuracy may be misleading.
+
+*7. Missing Values and Duplicates.* There were no missing predictor values. There were no duplicate patients. One recording had identical feature values to another recording for the same patient. However, since we could not confirm it as a duplication error, it was retained in the analysis.
 
 ## Patient-Level Aggregation
 
 ### Verify patient-level consistency
+
+Before aggregating, we define predictors to be used in the analyses. We also confirm within-patient consistency, to make sure each patient has 3 recordings, and each recording as well as the same gender and class values per patient.
 
 ```{r 02_Preprocessing_3}
 
@@ -63,6 +72,8 @@ stopifnot(
 
 ### Average acoustic features within patient
 
+After the consistency check is complete, we aggregate the recordings for each patient. The new patient-level data files are "train_data" and "test_data."
+
 ```{r 02_Preprocessing_4}
 
 aggregate_patient <- function(df) {
@@ -84,6 +95,8 @@ test_data <- aggregate_patient(test_raw)
 
 ### Verify aggregated datasets
 
+We check the dimensions, column names both datasets, and the outcome distribution of the training dataset.
+
 ```{r 02_Preprocessing_5}
 
 # Sample sizes and dimensions
@@ -103,12 +116,16 @@ stopifnot(
   all(is.na(test_data$class))
 )
 
-# Verify outcome distribution
+# Verify outcome distribution of training dataset
 table(train_data$class)
 prop.table(table(train_data$class))
+table(train_raw$class)
+prop.table(table(train_raw$class))
 ```
 
 ## Export Patient-Level Datasets
+
+After verification of the new patient-level datasets, we save these as csv files, "train.csv" and "test.csv."
 
 ```{r 02_Preprocessing_6}
 
@@ -118,7 +135,13 @@ write.csv(test_data, "data/test.csv", row.names = FALSE)
 
 ## Shared Stratified Cross-Validation
 
+Using the caret package, we establish a consistent cross-validation structure for analysis of the train_data (train.csv) dataset.
+
 ### Generate CV folds
+
+We convert the outcome to a factor to prepare for stratification of CV folds, and establish PD as the positive class (by placing it at the first factor level) to prepare for later performance calculations using caret.
+
+Five outcome-stratified CV folds are created using the caret package. 
 
 ```{r 02_Preprocessing_7}
 
@@ -146,6 +169,10 @@ cv_validation <- lapply(
 ```
 
 ### Verify CV folds
+
+After creating the folds, we verify that each patient belongs to exactly one validation fold.
+
+Examining the folds, we see that they have comparable sample sizes (40-41 patients) and outcome distributions (73.2%-75.0% PD).
 
 ```{r 02_Preprocessing_8}
 
@@ -178,6 +205,12 @@ fold_summary
 
 ### Define shared caret training control
 
+This training control object ("cv_control") will be used in all subsequent analyses (files 04-07) to ensure consistent CV folds and comparable performance metrics.
+
+We specify the cross-validation structure (method, number), which existing fold objects to use (index, indexOut), whether to calculate class probabilities (classProbs), how to calculate performance (summaryFunction), and which out-of-fold predictions to retain (savePredictions).
+
+We save object "cv_control" as an .rds file to use in files 04-07.
+
 ```{r 02_Preprocessing_9}
 
 cv_control <- trainControl(
@@ -189,12 +222,7 @@ cv_control <- trainControl(
   summaryFunction = twoClassSummary,
   savePredictions = "final"
 )
-```
 
-## Export CV Objects
-
-```{r 02_Preprocessing_10}
-
-saveRDS(cv_folds, "data/cv_folds.rds")
 saveRDS(cv_control, "data/cv_control.rds")
 ```
+
