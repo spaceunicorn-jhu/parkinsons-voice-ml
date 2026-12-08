@@ -1,43 +1,213 @@
 # K-Nearest Neighbors (KNN)
 
+**Status: Preliminary analysis — work in progress.**
+The code below is not final; it establishes the shared analytical framework. Hyperparameter values are placeholders, and the results are subject to further model development, tuning, and review.
+
+<!--
+Hi Jiawei, I've provided starter code to establish a consistent analytical framework across files 04-07 and facilitate model comparison in file 08 (using caret).
+
+Please feel free to modify the hyperparameter tuning grid, algorithm-specific modeling procedures, and diagnostic analyses, and add any additional analyses you think would be useful. The candidate hyperparameter values provided here are just placeholders.
+
+However, please do NOT change the following:
+- Data loading and predictor/outcome definitions
+- Shared CV fold assignments and training data row order
+- AUC as the primary hyperparameter selection metric
+- Data-dependent preprocessing within cross-validation
+- Standardized metrics_table and preds_table calculations/ formats
+- Output filenames and file paths
+- Export of the complete fitted caret model object
+
+Thank you! -Regina
+-->
+
 ## Load packages
-```{r, include=FALSE}
+
+```{r 06_KNN_1}
 library(tidyverse)
 library(caret)
 ```
 
-## Load data
-```{r, include=FALSE}
-# Do NOT re-split data; use pre-split sets and CV folds from 02_Preprocessing.Rmd
-train_data <- read.csv("data/train.csv", stringsAsFactors = TRUE)
-test_data  <- read.csv("data/test.csv", stringsAsFactors = TRUE)
-cv_folds   <- readRDS("data/cv_folds.rds")
+## Load data and shared CV object
+
+We load the patient-level training dataset "train_data" and shared caret training control object "cv_control" created in file 02.
+
+```{r 06_KNN_2}
+train_data <- read.csv("data/train.csv")
+cv_control <- readRDS("data/cv_control.rds")
+```
+
+## Define predictors and outcome
+
+We define the predictor data frame ("X_train") and outcome vector ("Y_train").
+
+```{r 06_KNN_3}
+X_train <- train_data %>% select(-id, -class)
+
+Y_train <- factor(
+  train_data$class,
+  levels = c(1, 0),
+  labels = c("PD", "NoPD")
+)
 ```
 
 ## Analysis
-```{r}
+
+We implement standardization and PCA within cross-validation. We tune both the number of retained principal components and the number of nearest neighbors, using mean CV AUC as the selection criterion.
+
+```{r 06_KNN_4}
 set.seed(123)
 
-# Include scaling/normalization INSIDE resampling/CV (e.g., preProcess = c("center", "scale") or step_normalize())
+# Define hyperparameter tuning grids
+# Jiawei: pls specify candidate values for k and the number of retained principal components
 
+tune_grid <- expand.grid(
+  k = c(3, 5, 7, 11, 15, 21)
+)
+
+pca_grid <- c(5, 10, 20, 30, 50)
+
+# Fit and tune KNN for each PCA configuration
+
+knn_models <- lapply(pca_grid, function(n_pc) {
+
+  # Retain shared CV settings and specify PCA options
+  knn_control <- cv_control
+  knn_control$preProcOptions$pcaComp <- n_pc
+
+  train(
+    x = X_train,
+    y = Y_train,
+    method = "knn",
+    preProcess = c("zv", "center", "scale", "pca"),
+    trControl = knn_control,
+    metric = "ROC",
+    tuneGrid = tune_grid
+  )
+})
+
+# Combine tuning results across PCA configurations
+
+tuning_results <- map2_dfr(
+  knn_models,
+  pca_grid,
+  function(model, n_pc) {
+    model$results %>%
+      mutate(pcaComp = n_pc)
+  }
+)
+
+# Select optimal PCA configuration based on mean CV AUC
+
+pca_auc <- sapply(
+  knn_models,
+  function(model) mean(model$resample$ROC)
+)
+
+best_index <- which.max(pca_auc)
+
+best_pca <- pca_grid[best_index]
+final_model <- knn_models[[best_index]]
 ```
 
 ## Results
-```{r}
-# Test diagnostics: confusion matrix, CV accuracy vs. k plot, optimal k summary
+
+<!--
+Standard for all analyses: For each model, we report the optimal hyperparameters with corresponding cross-validation performance, visualize performance across hyperparameter configurations, and examine classification results using out-of-fold predictions. We also generate standardized patient-level prediction and performance metrics tables for subsequent model comparison (file 08). Finally, we include additional algorithm-specific results (e.g., non-zero coefficients for penalized logistic regression) when appropriate.
+-->
+
+```{r 06_KNN_5}
+# Optimal hyperparameters
+best_pca
+final_model$bestTune
+
+# Cross-validation performance metrics
+tuning_results
+final_model$resample
+
+# Hyperparameter tuning plot
+tuning_plot <- ggplot(
+  tuning_results,
+  aes(x = k, y = ROC,
+      color = factor(pcaComp),
+      group = pcaComp)
+) +
+  geom_line() +
+  geom_point() +
+  labs(
+    x = "Number of nearest neighbors (K)",
+    y = "Mean CV AUC",
+    color = "Principal components"
+  ) +
+  theme_minimal()
+
+tuning_plot
+
+# Patient-level out-of-fold predictions
+preds_table <- final_model$pred %>%
+  transmute(
+    Model = "knn",
+    id = train_data$id[rowIndex],
+    Fold = Resample,
+    Actual = as.integer(obs == "PD"),
+    Predicted = as.integer(pred == "PD"),
+    Prob_Class1 = PD
+  )
+
+head(preds_table)
+
+# Confusion matrix (pooled out-of-fold predictions)
+conf_matrix <- confusionMatrix(
+  final_model$pred$pred,
+  final_model$pred$obs,
+  positive = "PD"
+)
+
+conf_matrix
+
+# Standardized performance metrics (averaged across CV folds)
+metrics_table <- preds_table %>%
+  group_by(Fold) %>%
+  summarise(
+    Accuracy = mean(Actual == Predicted),
+    Sensitivity = mean(Predicted[Actual == 1] == 1),
+    Specificity = mean(Predicted[Actual == 0] == 0),
+    Balanced_Accuracy = (Sensitivity + Specificity) / 2,
+    .groups = "drop"
+  ) %>%
+  summarise(across(-Fold, mean)) %>%
+  mutate(
+    Model = "knn",
+    ROC_AUC = mean(final_model$resample$ROC)
+  ) %>%
+  select(Model, Accuracy, Balanced_Accuracy,
+         Sensitivity, Specificity, ROC_AUC)
+
+metrics_table
+
+# Additional KNN-specific diagnostics
+
 ```
 
 ## Export outputs
-```{r, include=FALSE}
-# Save figure (PNG, 300 dpi)
-# ggplot2::ggsave("figures/06_knn_diagnostic.png", width = 8, height = 5, dpi = 300)
 
-# Save metrics: Model, AIC, BIC, CV_Error, Accuracy, Balanced_Accuracy, Sensitivity, Specificity, ROC_AUC
-# write.csv(metrics_table, "results/knn_metrics.csv", row.names = FALSE)
+```{r 06_KNN_6}
+# Save hyperparameter tuning plot (PNG, 300 dpi)
+ggplot2::ggsave(
+  "figures/06_knn_diagnostic.png",
+  plot = tuning_plot,
+  width = 8, height = 5, dpi = 300
+)
 
-# Save patient-level out-of-fold predictions: Model, id, Fold, Actual, Predicted, Prob_Class1
-# write.csv(preds_table, "results/knn_preds.csv", row.names = FALSE)
+# Save standardized performance metrics
+write.csv(metrics_table,
+          "results/knn_metrics.csv",
+          row.names = FALSE)
 
-# Save final model fitted on the full training dataset using optimal hyperparameters.
-# saveRDS(final_model, "results/knn_model.rds")
+# Save patient-level out-of-fold predictions
+write.csv(preds_table,
+          "results/knn_preds.csv",
+          row.names = FALSE)
+
+# Save the entire fitted caret train object, including preprocessing information
+saveRDS(final_model, "results/knn_model.rds")
 ```
