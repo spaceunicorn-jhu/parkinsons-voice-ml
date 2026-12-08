@@ -12,27 +12,13 @@ library(tidyverse)
 
 ## Load data
 
-```{r 03_ProcessedEDA_2, eval=FALSE}
-train_data <- read.csv("data/train.csv", stringsAsFactors = TRUE)
-test_data <- read.csv("data/test.csv", stringsAsFactors = TRUE)
-```
+We re-create train_data, test_data, and feature_cols (previously created in file 02), so that this file can be run as a standalone file.
 
-## Patient-Level Sample Size (Regina)
+```{r 03_ProcessedEDA_2}
+train_data <- read.csv("data/train.csv")
+test_data <- read.csv("data/test.csv")
 
-```{r 03_ProcessedEDA_3}
-
-```
-
-## Outcome Distribution (Regina)
-
-```{r 03_ProcessedEDA_4}
-
-```
-
-## Missingness (Regina)
-
-```{r 03_ProcessedEDA_5}
-
+feature_cols <- setdiff(names(train_data), c("id", "gender", "class"))
 ```
 
 ## Processed Feature Distributions (Jiawei)
