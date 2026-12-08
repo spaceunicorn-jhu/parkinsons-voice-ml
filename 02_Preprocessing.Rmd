@@ -8,68 +8,193 @@ library(caret)
 ```
 
 ## Load raw data
-### test do you see this? ###
+
 ```{r 02_Preprocessing_2}
 train_raw <- read.csv("data/pd_speech_features_trainPh1976.csv")
 test_raw <- read.csv("data/pd_speech_features_test_with-no-label_Ph1976.csv")
 ```
 
-## Duplicate Handling (Jiawei)
+## Preprocessing Decisions
+
+Based on our initial EDA on the training data (01_InitialEDA), we will implement preprocessing and modeling as follows:
+*1. Standardization.* Since the predictors show extremely different scales, we will standardize predictors for three analyses: logistic regression, KNN, and SVM. Standardization is not necessary for Random Forests, as it is a tree-based method that depends on the ranking of predictor values, not their scale. Note: Standardization will not be done in global preprocessing here (file 02), but rather, within the individual analyses (files 04-07) using the caret package.
+*2. Outliers.* Among 752 predictors, 422 (56%) have more than 5% of their values classified as outliers based on the 1.5 x IQR convention. However, extreme values alone don't establish measurement error, and they may contain relevant information for prediction. As a result, we have chosen to retain them.
+*3. Addressing High Redundancy.*. Among 752 predictors, 452 (60%) belong to multi-member clusters, indicating substantial redundancy. To address this, instead of feature reduction at the preprocessing stage, we will use individual approaches appropriate for each method. Specifically, for initial model development, we will implement elastic net in logistic regression, mtry tuning for random forests, principal components analysis (PCA) before K Nearest Neighbors (KNN), and regularization in support vector machines (SVM) analyses. (Note, however, that tuning mtry in Random Forests and regularization and SVM do not directly reduce the number of predictors. Rather, by controlling model complexity, they could address instability and overfitting.) 
+*4. Within-Patient Feature Variability.* Of 752 predictors, 291 (39%) had ICC estimates under 0.5, indicating high within-patient variability relative to between-patient variability. Since variability may be partly caused by random measurement error, we will aggregate the data at a patient level, averaging feature values across repeat measurements for each patient. After this transformation step, each patient will have 1, and not 3, observations. (Note, we understand that this approach also has limitations, namely, that averaging could remove informative within-patient variability which might be predictive of PD.) This aggregation will be performed here  as a preprocessing step (file 02).
+*5. Cross Validation Structure.* The caret package will be used to establish a consistent cross validation structure throughout model development, comparison, and evaluation. With a consistent cross-validation structure, we can maintain data separation between training and validation data, minimize data leakage risk, and facilitate comparability across algorithms. Specifically, this structure will be used in data-dependent preprocessing (e.g., standardization and PCA), model fitting, model evaluation, hyperparameter tuning, and model selection. 
+*6. Missing Values.* There were no missing predictor values.
+*7. Duplicates.* There were no duplicate patients. One recording had identical feature values to another recording for the same patient. However, since we could not confirm it as a duplicate, it was retained in the analysis.
+
+## Patient-Level Aggregation
+
+### Verify patient-level consistency
 
 ```{r 02_Preprocessing_3}
 
+# Identify acoustic predictors
+feature_cols <- setdiff(
+  names(train_raw), c("id", "gender", "class")
+)
+
+# Check recording counts and consistency of gender and outcome
+check_patient <- function(df) {
+  df %>%
+    group_by(id) %>%
+    summarise(
+      n_recordings = n(),
+      n_gender = n_distinct(gender),
+      n_class = n_distinct(class),
+      .groups = "drop"
+    )
+}
+
+train_check <- check_patient(train_raw)
+test_check <- check_patient(test_raw)
+
+stopifnot(
+  all(train_check$n_recordings == 3),
+  all(test_check$n_recordings == 3),
+  all(train_check$n_gender == 1),
+  all(test_check$n_gender == 1),
+  all(train_check$n_class == 1),
+  all(is.na(test_raw$class))
+)
 ```
 
-## Missing Data Handling (Jiawei)
+### Average acoustic features within patient
 
 ```{r 02_Preprocessing_4}
-# Assess missingness and implement agreed handling procedures.
-# Fit any data-dependent imputation within CV training folds.
+
+aggregate_patient <- function(df) {
+  df %>%
+    group_by(id) %>%
+    summarise(
+      gender = first(gender),
+      class = first(class),
+      across(all_of(feature_cols), mean),
+      .groups = "drop"
+    ) %>%
+    select(all_of(names(df)))
+}
+
+# Aggregate training and test data separately
+train_data <- aggregate_patient(train_raw)
+test_data <- aggregate_patient(test_raw)
 ```
 
-## Outlier Handling (Jiawei)
+### Verify aggregated datasets
 
 ```{r 02_Preprocessing_5}
-# Apply agreed outlier handling procedures.
-# Estimate any data-dependent thresholds within CV training folds.
+
+# Sample sizes and dimensions
+dim(train_data)
+dim(test_data)
+
+# Verify one row per patient and consistent columns
+stopifnot(
+  nrow(train_data) == n_distinct(train_raw$id),
+  nrow(test_data) == n_distinct(test_raw$id),
+  !anyDuplicated(train_data$id),
+  !anyDuplicated(test_data$id),
+  identical(names(train_data), names(test_data)),
+  !anyNA(select(train_data, -class)),
+  !anyNA(select(test_data, -class)),
+  all(train_data$class %in% c(0, 1)),
+  all(is.na(test_data$class))
+)
+
+# Verify outcome distribution
+table(train_data$class)
+prop.table(table(train_data$class))
 ```
 
-## Repeated Recordings (Jiawei)
+## Export Patient-Level Datasets
 
 ```{r 02_Preprocessing_6}
 
+write.csv(train_data, "data/train.csv", row.names = FALSE)
+write.csv(test_data, "data/test.csv", row.names = FALSE)
 ```
 
-## Export Preprocessed Datasets (Jiawei)
+## Shared Stratified Cross-Validation
+
+### Generate CV folds
 
 ```{r 02_Preprocessing_7}
-# Required for 03-07.
-# write.csv(train_data, "data/train.csv", row.names = FALSE)
-# write.csv(test_data, "data/test.csv", row.names = FALSE)
+
+set.seed(123)
+
+# Define outcome with PD as the positive class
+Y_train <- factor(
+  train_data$class,
+  levels = c(1, 0),
+  labels = c("PD", "NoPD")
+)
+
+# Generate stratified training indices
+cv_folds <- createFolds(
+  Y_train,
+  k = 5,
+  returnTrain = TRUE
+)
+
+# Identify corresponding validation indices
+cv_validation <- lapply(
+  cv_folds,
+  function(i) setdiff(seq_len(nrow(train_data)), i)
+)
 ```
 
-## Patient-Level CV Fold Generation (Regina)
+### Verify CV folds
 
 ```{r 02_Preprocessing_8}
-# Wait for Jiawei's finalized train_data before generating CV folds.
-# Assign patients, not individual recordings, to CV folds (patient-level).
-# Preserve class (PD) proportions across CV folds (stratified).
-# Use identical CV folds across all models (shared).
+
+# Verify that every patient appears in exactly one validation fold
+stopifnot(
+  identical(
+    sort(unlist(cv_validation, use.names = FALSE)),
+    seq_len(nrow(train_data))
+  )
+)
+
+# Examine outcome distribution across validation folds
+fold_summary <- bind_rows(
+  lapply(names(cv_validation), function(fold) {
+
+    idx <- cv_validation[[fold]]
+
+    tibble(
+      Fold = fold,
+      N = length(idx),
+      PD = sum(Y_train[idx] == "PD"),
+      NoPD = sum(Y_train[idx] == "NoPD"),
+      PD_pct = 100 * mean(Y_train[idx] == "PD")
+    )
+  })
+)
+
+fold_summary
 ```
 
-## CV Fold Verification (Regina)
+### Define shared caret training control
 
 ```{r 02_Preprocessing_9}
-# Checks: 
-# Every patient belongs to exactly one validation fold
-# PD proportions are comparable across folds .
-# All recordings from each patient belong to the same fold.
+
+cv_control <- trainControl(
+  method = "cv",
+  number = 5,
+  index = cv_folds,
+  indexOut = cv_validation,
+  classProbs = TRUE,
+  summaryFunction = twoClassSummary,
+  savePredictions = "final"
+)
 ```
 
-## Export CV Folds (Regina)
+## Export CV Objects
 
 ```{r 02_Preprocessing_10}
-# This step is necessary for 04-07 Analyses
-# saveRDS(cv_folds, "data/cv_folds.rds")
-```
 
+saveRDS(cv_folds, "data/cv_folds.rds")
+saveRDS(cv_control, "data/cv_control.rds")
+```
