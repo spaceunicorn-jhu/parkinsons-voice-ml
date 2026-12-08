@@ -1,5 +1,8 @@
 # Regularized Logistic Regression
 
+**Status: Preliminary analysis — work in progress.**
+The code below is not final; it establishes the shared analytical framework. Hyperparameter values are placeholders, and the results are subject to further model development, tuning, and review.
+
 <!--
 Hi Jiawei, I've provided starter code to establish a consistent
 analytical framework across files 04-07 and facilitate model
@@ -16,7 +19,7 @@ However, please do NOT change the following:
 - Shared cv_control object and training data row order
 - AUC as the primary hyperparameter selection metric
 - Data-dependent preprocessing within cross-validation
-- Standardized metrics_table and preds_table calculatiosn/ formats
+- Standardized metrics_table and preds_table calculations/ formats
 - Output filenames and file paths
 - Export of the complete fitted caret model object
 
@@ -84,7 +87,9 @@ final_model <- train(
 
 ## Results
 
-<!--Standard for all analyses: For each model, we report the optimal hyperparameters with corresponding cross-validation performance, visualize performance across hyperparameter configurations, and examine classification results using out-of-fold predictions. We also generate standardized patient-level prediction and performance metrics tables for subsequent model comparison (file 08). Finally, we include additional algorithm-specific results (e.g., non-zero coefficients for penalized logistic regression) when appropriate. -->
+<!--
+Standard for all analyses: For each model, we report the optimal hyperparameters with corresponding cross-validation performance, visualize performance across hyperparameter configurations, and examine classification results using out-of-fold predictions. We also generate standardized patient-level prediction and performance metrics tables for subsequent model comparison (file 08). Finally, we include additional algorithm-specific results (e.g., non-zero coefficients for penalized logistic regression) when appropriate. 
+-->
 
 ```{r 04_Logistic_5}
 # Optimal hyperparameters
