@@ -1,43 +1,237 @@
-# Support Vector Machine (SVM)
+# Support Vector Machines (SVM)
+
+**Status: Preliminary analysis — work in progress.**
+The code below is not final; it establishes the shared analytical framework. Hyperparameter values are placeholders, and the results are subject to further model development, tuning, and review.
 
 ## Load packages
-```{r, include=FALSE}
+
+```{r 07_SVM_1}
 library(tidyverse)
 library(caret)
+library(kernlab)
 ```
 
-## Load data
-```{r, include=FALSE}
-# Do NOT re-split data; use pre-split sets and CV folds from 02_Preprocessing.Rmd
-train_data <- read.csv("data/train.csv", stringsAsFactors = TRUE)
-test_data  <- read.csv("data/test.csv", stringsAsFactors = TRUE)
-cv_folds   <- readRDS("data/cv_folds.rds")
+## Load data and shared CV object
+
+We load the patient-level training dataset "train_data" and shared caret training control object "cv_control" created in file 02.
+
+```{r 07_SVM_2}
+train_data <- read.csv("data/train.csv")
+cv_control <- readRDS("data/cv_control.rds")
+```
+
+## Define predictors and outcome
+
+We define the predictor data frame ("X_train") and outcome vector ("Y_train").
+
+```{r 07_SVM_3}
+X_train <- train_data %>% select(-id, -class)
+
+Y_train <- factor(
+  train_data$class,
+  levels = c(1, 0),
+  labels = c("PD", "NoPD")
+)
 ```
 
 ## Analysis
-```{r}
+
+We fit SVM models using linear, radial, and polynomial kernels. Hyperparameter tuning is conducted separately for each kernel using the shared CV folds, with mean CV AUC as the selection criterion. Zero-variance predictors are removed, and the remaining predictors are standardized within cross-validation.
+
+### Linear kernel
+
+```{r 07_SVM_4a}
 set.seed(123)
 
-# Include scaling/normalization INSIDE resampling/CV (e.g., preProcess = c("center", "scale") or step_normalize())
+# Define hyperparameter tuning grid
+tune_grid_linear <- expand.grid(
+  C = 10^seq(-4, 2, by = 1)
+)
 
+# Fit and tune model
+
+final_model_linear <- train(
+  x = X_train,
+  y = Y_train,
+  method = "svmLinear",
+  preProcess = c("zv", "center", "scale"),
+  scaled = FALSE,
+  trControl = cv_control,
+  metric = "ROC",
+  tuneGrid = tune_grid_linear
+)
+```
+
+### Radial kernel
+
+```{r 07_SVM_4b}
+set.seed(123)
+
+# Define hyperparameter tuning grid
+tune_grid_radial <- expand.grid(
+  C = 10^seq(-2, 2, by = 1),
+  sigma = c(0.0001, 0.0005, 0.001, 0.005, 0.01)
+)
+
+# Fit and tune model
+
+final_model_radial <- train(
+  x = X_train,
+  y = Y_train,
+  method = "svmRadial",
+  preProcess = c("zv", "center", "scale"),
+  scaled = FALSE,
+  trControl = cv_control,
+  metric = "ROC",
+  tuneGrid = tune_grid_radial
+)
+```
+
+### Polynomial kernel
+
+```{r 07_SVM_4c}
+set.seed(123)
+
+# Define hyperparameter tuning grid
+tune_grid_polynomial <- expand.grid(
+  C = 10^seq(-2, 2, by = 1),
+  degree = c(2, 3),
+  scale = c(0.0001, 0.001, 0.01)
+)
+
+# Fit and tune model
+
+final_model_polynomial <- train(
+  x = X_train,
+  y = Y_train,
+  method = "svmPoly",
+  preProcess = c("zv", "center", "scale"),
+  scaled = FALSE,
+  trControl = cv_control,
+  metric = "ROC",
+  tuneGrid = tune_grid_polynomial
+)
 ```
 
 ## Results
-```{r}
-# Test diagnostics: confusion matrix, tuning grid heatmap (cost/sigma), support vector summary
+
+<!--
+Standard for all analyses: For each model, we report the optimal hyperparameters with corresponding cross-validation performance, visualize performance across hyperparameter configurations, and examine classification results using out-of-fold predictions. We also generate standardized patient-level prediction and performance metrics tables for subsequent model comparison (file 08). Finally, we include additional algorithm-specific results when appropriate.
+-->
+
+```{r 07_SVM_5}
+# Store fitted models in a named list
+svm_models <- list(
+  svm_linear = final_model_linear,
+  svm_radial = final_model_radial,
+  svm_polynomial = final_model_polynomial
+)
+
+# Initialize list to store results for each model
+svm_results <- list()
+
+# Generate standardized results for each model
+for (model_name in names(svm_models)) {
+
+  final_model <- svm_models[[model_name]]
+
+  cat("\nModel:", model_name, "\n")
+
+  # Optimal hyperparameters
+  print(final_model$bestTune)
+
+  # Cross-validation performance metrics
+  print(final_model$results)
+  print(final_model$resample)
+
+  # Hyperparameter tuning plot
+  tuning_plot <- ggplot(final_model) +
+    labs(title = model_name)
+
+  print(tuning_plot)
+
+  # Patient-level out-of-fold predictions
+  preds_table <- final_model$pred %>%
+    transmute(
+      Model = model_name,
+      id = train_data$id[rowIndex],
+      Fold = Resample,
+      Actual = as.integer(obs == "PD"),
+      Predicted = as.integer(pred == "PD"),
+      Prob_Class1 = PD
+    )
+
+  print(head(preds_table))
+
+  # Confusion matrix (pooled out-of-fold predictions)
+  conf_matrix <- confusionMatrix(
+    final_model$pred$pred,
+    final_model$pred$obs,
+    positive = "PD"
+  )
+
+  print(conf_matrix)
+
+  # Standardized performance metrics (averaged across CV folds)
+  metrics_table <- preds_table %>%
+    group_by(Fold) %>%
+    summarise(
+      Accuracy = mean(Actual == Predicted),
+      Sensitivity = mean(Predicted[Actual == 1] == 1),
+      Specificity = mean(Predicted[Actual == 0] == 0),
+      Balanced_Accuracy = (Sensitivity + Specificity) / 2,
+      .groups = "drop"
+    ) %>%
+    summarise(across(-Fold, mean)) %>%
+    mutate(
+      Model = model_name,
+      ROC_AUC = mean(final_model$resample$ROC)
+    ) %>%
+    select(Model, Accuracy, Balanced_Accuracy,
+           Sensitivity, Specificity, ROC_AUC)
+
+  print(metrics_table)
+
+  # Store results for export
+  svm_results[[model_name]] <- list(
+    tuning_plot = tuning_plot,
+    preds_table = preds_table,
+    metrics_table = metrics_table,
+    conf_matrix = conf_matrix
+  )
+}
 ```
 
 ## Export outputs
-```{r, include=FALSE}
-# Save figure (PNG, 300 dpi)
-# ggplot2::ggsave("figures/07_svm_diagnostic.png", width = 8, height = 5, dpi = 300)
 
-# Save metrics: Model, AIC, BIC, CV_Error, Accuracy, Balanced_Accuracy, Sensitivity, Specificity, ROC_AUC
-# write.csv(metrics_table, "results/svm_metrics.csv", row.names = FALSE)
+```{r 07_SVM_6}
+for (model_name in names(svm_models)) {
 
-# Save patient-level out-of-fold predictions: Model, id, Fold, Actual, Predicted, Prob_Class1
-# write.csv(preds_table, "results/svm_preds.csv", row.names = FALSE)
+  # Save hyperparameter tuning plot (PNG, 300 dpi)
+  ggplot2::ggsave(
+    paste0("figures/07_", model_name, "_diagnostic.png"),
+    plot = svm_results[[model_name]]$tuning_plot,
+    width = 8, height = 5, dpi = 300
+  )
 
-# Save final model fitted on the full training dataset using optimal hyperparameters.
-# saveRDS(final_model, "results/svm_model.rds")
+  # Save standardized performance metrics
+  write.csv(
+    svm_results[[model_name]]$metrics_table,
+    paste0("results/", model_name, "_metrics.csv"),
+    row.names = FALSE
+  )
+
+  # Save patient-level out-of-fold predictions
+  write.csv(
+    svm_results[[model_name]]$preds_table,
+    paste0("results/", model_name, "_preds.csv"),
+    row.names = FALSE
+  )
+
+  # Save the entire fitted caret train object, including preprocessing information
+  saveRDS(
+    svm_models[[model_name]],
+    paste0("results/", model_name, "_model.rds")
+  )
+}
 ```
