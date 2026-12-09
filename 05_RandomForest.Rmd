@@ -40,7 +40,6 @@ Y_train <- factor(
 set.seed(123)
 
 # Define hyperparameter tuning grid
-
 tune_grid <- expand.grid(
   mtry = c(10, 27, 50, 100, 200),
   splitrule = "gini",
@@ -63,7 +62,9 @@ final_model <- train(
 
 ## Results
 
-For each model, we report the optimal hyperparameters with corresponding cross-validation performance, visualize performance across hyperparameter configurations, and examine classification results using out-of-fold predictions. We also generate standardized patient-level prediction and performance metrics tables for subsequent model comparison (file 08). Finally, we include additional algorithm-specific results when appropriate.
+<!--
+Standard for all analyses: For each model, we report the optimal hyperparameters with corresponding cross-validation performance, visualize performance across hyperparameter configurations, and examine classification results using out-of-fold predictions. We also generate standardized patient-level prediction and performance metrics tables for subsequent model comparison (file 08). Finally, we include additional algorithm-specific results (e.g., variable importance for random forest) when appropriate.
+-->
 
 ```{r 05_RandomForest_5}
 # Optimal hyperparameters
