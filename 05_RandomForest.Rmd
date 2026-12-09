@@ -1,43 +1,149 @@
 # Random Forest
 
+**Status: Preliminary analysis — work in progress.**
+The code below is not final; it establishes the shared analytical framework. Hyperparameter values are placeholders, and the results are subject to further model development, tuning, and review.
+
 ## Load packages
-```{r, include=FALSE}
+
+```{r 05_RandomForest_1}
 library(tidyverse)
 library(caret)
+library(ranger)
 ```
 
-## Load data
-```{r, include=FALSE}
-# Do NOT re-split data; use pre-split sets and CV folds from 02_Preprocessing.Rmd
-train_data <- read.csv("data/train.csv", stringsAsFactors = TRUE)
-test_data  <- read.csv("data/test.csv", stringsAsFactors = TRUE)
-cv_folds   <- readRDS("data/cv_folds.rds")
+## Load data and shared CV object
+
+We load the patient-level training dataset "train_data" and shared caret training control object "cv_control" created in file 02.
+
+```{r 05_RandomForest_2}
+train_data <- read.csv("data/train.csv")
+cv_control <- readRDS("data/cv_control.rds")
+```
+
+## Define predictors and outcome
+
+We define the predictor data frame ("X_train") and outcome vector ("Y_train").
+
+```{r 05_RandomForest_3}
+X_train <- train_data %>% select(-id, -class)
+
+Y_train <- factor(
+  train_data$class,
+  levels = c(1, 0),
+  labels = c("PD", "NoPD")
+)
 ```
 
 ## Analysis
-```{r}
+
+```{r 05_RandomForest_4}
 set.seed(123)
 
-# No scaling/normalization needed for Random Forest
+# Define hyperparameter tuning grid
 
+tune_grid <- expand.grid(
+  mtry = c(10, 27, 50, 100, 200),
+  splitrule = "gini",
+  min.node.size = c(1, 5, 10, 20)
+)
+
+# Fit and tune model
+
+final_model <- train(
+  x = X_train,
+  y = Y_train,
+  method = "ranger",
+  num.trees = 500,
+  importance = "permutation",
+  trControl = cv_control,
+  metric = "ROC",
+  tuneGrid = tune_grid
+)
 ```
 
 ## Results
-```{r}
-# Test diagnostics: confusion matrix, OOB error curve, variable importance plot (VIP)
+
+For each model, we report the optimal hyperparameters with corresponding cross-validation performance, visualize performance across hyperparameter configurations, and examine classification results using out-of-fold predictions. We also generate standardized patient-level prediction and performance metrics tables for subsequent model comparison (file 08). Finally, we include additional algorithm-specific results when appropriate.
+
+```{r 05_RandomForest_5}
+# Optimal hyperparameters
+final_model$bestTune
+
+# Cross-validation performance metrics
+final_model$results
+final_model$resample
+
+# Hyperparameter tuning plot
+tuning_plot <- ggplot(final_model)
+tuning_plot
+
+# Patient-level out-of-fold predictions
+preds_table <- final_model$pred %>%
+  transmute(
+    Model = "randomforest",
+    id = train_data$id[rowIndex],
+    Fold = Resample,
+    Actual = as.integer(obs == "PD"),
+    Predicted = as.integer(pred == "PD"),
+    Prob_Class1 = PD
+  )
+
+head(preds_table)
+
+# Confusion matrix (pooled out-of-fold predictions)
+conf_matrix <- confusionMatrix(
+  final_model$pred$pred,
+  final_model$pred$obs,
+  positive = "PD"
+)
+
+conf_matrix
+
+# Standardized performance metrics (averaged across CV folds)
+metrics_table <- preds_table %>%
+  group_by(Fold) %>%
+  summarise(
+    Accuracy = mean(Actual == Predicted),
+    Sensitivity = mean(Predicted[Actual == 1] == 1),
+    Specificity = mean(Predicted[Actual == 0] == 0),
+    Balanced_Accuracy = (Sensitivity + Specificity) / 2,
+    .groups = "drop"
+  ) %>%
+  summarise(across(-Fold, mean)) %>%
+  mutate(
+    Model = "randomforest",
+    ROC_AUC = mean(final_model$resample$ROC)
+  ) %>%
+  select(Model, Accuracy, Balanced_Accuracy,
+         Sensitivity, Specificity, ROC_AUC)
+
+metrics_table
+
+# Variable importance
+importance_results <- varImp(final_model)
+plot(importance_results, top = 20)
 ```
 
 ## Export outputs
-```{r, include=FALSE}
-# Save figure (PNG, 300 dpi)
-# ggplot2::ggsave("figures/05_randomforest_diagnostic.png", width = 8, height = 5, dpi = 300)
 
-# Save metrics: Model, AIC, BIC, CV_Error, Accuracy, Balanced_Accuracy, Sensitivity, Specificity, ROC_AUC
-# write.csv(metrics_table, "results/randomforest_metrics.csv", row.names = FALSE)
+```{r 05_RandomForest_6}
+# Save hyperparameter tuning plot (PNG, 300 dpi)
+ggplot2::ggsave(
+  "figures/05_randomforest_diagnostic.png",
+  plot = tuning_plot,
+  width = 8, height = 5, dpi = 300
+)
 
-# Save patient-level out-of-fold predictions: Model, id, Fold, Actual, Predicted, Prob_Class1
-# write.csv(preds_table, "results/randomforest_preds.csv", row.names = FALSE)
+# Save standardized performance metrics
+write.csv(metrics_table,
+          "results/randomforest_metrics.csv",
+          row.names = FALSE)
 
-# Save final model fitted on the full training dataset using optimal hyperparameters.
-# saveRDS(final_model, "results/randomforest_model.rds")
+# Save patient-level out-of-fold predictions
+write.csv(preds_table,
+          "results/randomforest_preds.csv",
+          row.names = FALSE)
+
+# Save the entire fitted caret train object
+saveRDS(final_model, "results/randomforest_model.rds")
 ```
