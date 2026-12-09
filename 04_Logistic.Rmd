@@ -15,7 +15,7 @@ However, please do NOT change the following:
 • Shared CV fold assignments (cv_control) and training data row order
 • Model fitting and tuning using caret::train()
 • AUC as the primary hyperparameter selection metric (metric = "ROC")
-• Data-dependent preprocessing within CV (preProcess)
+• Data-dependent preprocessing within CV (preProcess); the specific preprocessing methods may be modified.
 • CV settings for probability estimation and out-of-fold predictions (classProbs = TRUE, summaryFunction = twoClassSummary, savePredictions = "final"), already established in cv_control
 • Standardized metrics_table and preds_table calculations and formats
 • Output filenames and file paths
