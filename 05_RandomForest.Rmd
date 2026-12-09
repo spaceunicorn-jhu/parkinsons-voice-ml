@@ -1,6 +1,7 @@
 # Random Forest
 
 **Status: Preliminary analysis — work in progress.**
+
 The code below is not final; it establishes the shared analytical framework. Hyperparameter values are placeholders, and the results are subject to further model development, tuning, and review.
 
 ## Load packages
@@ -34,7 +35,25 @@ Y_train <- factor(
 )
 ```
 
-## Analysis 1 - Initial hyperparameter search
+## Optional Iteration Structure
+
+If iteration is necessary after the initial hyperparameter search, we will add a second section for refined parameter search, with the following outline.N
+
+```{r}
+
+### Analysis 1 — Initial hyperparameter search
+### Results 1
+
+### Analysis 2 — Refined hyperparameter search (if warranted)
+### Results 2
+
+## Results
+
+## Export outputs
+```
+
+
+## Analysis
 
 We analyze 753 predictors, which includes the 752 acoustic predictors and 1 gender predictor. To start, our tuning grid will set mtry (the number of candidate predictors at each split) to {10, 27, 50, 100, 2000}; min.node.size (the minimim node size required for splitting) to {1, 5, 10, 20}; splitrule (the splitting criterion) to "Gini"; and num.trees (the number of trees) to 500. For mtry, the value 27 is included in the tuning grid because root(p) = root (753) = 27 is a good conventional default for classification random forests.
 
@@ -68,7 +87,9 @@ final_model <- train(
 )
 ```
 
-## Results - Initial hyperparameter search
+## Results
+
+These are the standardized results for model comparison.
 
 We examine the initial output based on the initial tuning grid. Assessing the location of the maximum or any plateauing, we can then decide whether we need to perform another iteration of the hyperparameter tuning grid. Specifically, we assess whether our tuning grid captures the optimum, and whether changes in performance around the optimum are stable/not too steep. The former would show us whether we need to expand the range of our hyperparameter candidates, and the latter would indicate whether we need to provide finer hyperparameter values around the optimum region. 
 <!--
@@ -133,11 +154,6 @@ metrics_table
 importance_results <- varImp(final_model)
 plot(importance_results, top = 20)
 ```
-
-## Results 2 - Refined hyperparameter search [optional]
-
-## Results 2 - Refined hyperparameter search [optional]
-
 
 ## Export outputs
 

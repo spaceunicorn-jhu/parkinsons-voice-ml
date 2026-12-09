@@ -1,6 +1,7 @@
 # Support Vector Machines (SVM)
 
 **Status: Preliminary analysis — work in progress.**
+
 The code below is not final; it establishes the shared analytical framework. Hyperparameter values are placeholders, and the results are subject to further model development, tuning, and review.
 
 ## Load packages
@@ -34,9 +35,12 @@ Y_train <- factor(
 )
 ```
 
+## Optional Iteration Structure
+
+If iteration is necessary after the initial hyperparameter search, we will add a second section for refined parameter search, with the following outline.Note that final model selection will be done within each kernel section.
+
 ```{r}
-### FOR THE FOLLOWING ANALYSIS AND RESULTS SECTIONS:
-### If iteration is necessary after the initial hyperparameter search, we will add a second section for refined parameter search, with the following outline:
+
 ## Linear kernel
 ### Analysis 1 — Initial hyperparameter search
 ### Results 1
@@ -55,25 +59,27 @@ Y_train <- factor(
 ### Analysis 2 — Refined hyperparameter search (if warranted)
 ### Results 2
 
-## Final model selection within each kernel
-
-## Standardized results
+## Results
 
 ## Export outputs
 ```
 
-
 ## Analysis
 
-We fit SVM models using linear, radial, and polynomial kernels. Hyperparameter tuning is conducted separately for each kernel using the shared CV folds, with mean CV AUC as the selection criterion. Zero-variance predictors are removed, and the remaining predictors are standardized within cross-validation.
+We will fit SVM models using linear, radial, and polynomial kernels. Hyperparameter tuning will be conducted separately for each kernel using the shared CV folds, with mean CV AUC as the selection criterion. Zero-variance predictors will be removed, and the remaining predictors are standardized within cross-validation.
+
+We analyze 753 predictors, which includes the 752 acoustic predictors and 1 gender predictor. Hyperparameter tuning configurations are indicated below, for each kernel.
+
+After a first pass, we will assess whether our tuning grid needs to be changed.
+
 
 ### Linear kernel
+
+We will center and scale all variables.
 
 Our tune grid includes one hyperparameter, C, the cost penalty for margin violations. Larger values of C will penalize margin violations more heavily.
 
 Our initial setup will include 7 configurations using cost penalties ranging from 10^-4 to 10^2. This corresponds to 7 x 5 = 35 CV evaluations.
-
-We center and scale all variables.
 
 ```{r 07_SVM_4a}
 set.seed(123)
@@ -99,11 +105,11 @@ final_model_linear <- train(
 
 ### Radial kernel
 
+We will center and scale all variables.
+
 Our tune grid includes two hyperparameters, C, the cost penalty for margin violations, and sigma, the radial kernel parameter. Larger values of C will penalize margin violations more heavily. Larger values of sigma make the influence of each observation more localized, corresponding to a more intricate / flexible (more "bumpy") decision boundary.
 
 Our initial setup will include 5 cost x 5 sigma = 25 configurations. This corresponds to 25 x 5 CV folds = 125 CV evaluations.
-
-We center and scale all variables.
 
 ```{r 07_SVM_4b}
 set.seed(123)
@@ -130,12 +136,14 @@ final_model_radial <- train(
 
 ### Polynomial kernel
 
+We will center and scale all variables.
+
 Our tune grid includes three hyperparameters, C, the cost penalty for margin violations; degree, the polynomial orders to be considered; and scale, the multiplier applied to the inner product within the polynomial product to the kernel.
 With 5 x 2 x 3=30 hyperparameter configurations, Larger values of C will penalize margin violations more heavily. Larger values of degree..... Larger values of scale....
 
 Our initial setup will include 5 cost x 2 degree x 3 scale = 30 configurations. This corresponds to 30 x 5 CV folds = 150 CV evaluations.
 
-We center and scale all variables.
+
 
 ```{r 07_SVM_4c}
 set.seed(123)
@@ -164,6 +172,8 @@ final_model_polynomial <- train(
 ## Results
 
 These are the standardized results for model comparison.
+
+We examine the initial output based on the initial tuning grid. Assessing the location of the maximum or any plateauing, we can then decide whether we need to perform another iteration of the hyperparameter tuning grid. Specifically, we assess whether our tuning grid captures the optimum, and whether changes in performance around the optimum are stable/not too steep. The former would show us whether we need to expand the range of our hyperparameter candidates, and the latter would indicate whether we need to provide finer hyperparameter values around the optimum region. 
 
 <!--
 Standard for all analyses: For each model, we report the optimal hyperparameters with corresponding cross-validation performance, visualize performance across hyperparameter configurations, and examine classification results using out-of-fold predictions. We also generate standardized patient-level prediction and performance metrics tables for subsequent model comparison (file 08). Finally, we include additional algorithm-specific results when appropriate.
