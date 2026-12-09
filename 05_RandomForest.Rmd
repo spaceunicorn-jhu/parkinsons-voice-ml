@@ -34,7 +34,15 @@ Y_train <- factor(
 )
 ```
 
-## Analysis
+## Analysis 1 - Initial hyperparameter search
+
+We analyze 753 predictors, which includes the 752 acoustic predictors and 1 gender predictor. To start, our tuning grid will set mtry (the number of candidate predictors at each split) to {10, 27, 50, 100, 2000}; min.node.size (the minimim node size required for splitting) to {1, 5, 10, 20}; splitrule (the splitting criterion) to "Gini"; and num.trees (the number of trees) to 500. For mtry, the value 27 is included in the tuning grid because root(p) = root (753) = 27 is a good conventional default for classification random forests.
+
+This initial configuration gives us 20 hyperparameter configurations (5 mtry x 4 min.node.size options = 20 hyperparameter combinations). With 5 folds in our CV setup, this will give us 20 x 5=100 total cross validation fits. We will have 500 trees/cv fit x 100 cv fits = 50,000 trees.
+
+After caret selects the optimal hyperparameter combination based on CV AUC, it will then refit it on the full training dataset, growing an additional 500 trees.
+
+After a first pass, we will assess whether our tuning grid needs to be changed.
 
 ```{r 05_RandomForest_4}
 set.seed(123)
@@ -46,7 +54,7 @@ tune_grid <- expand.grid(
   min.node.size = c(1, 5, 10, 20)
 )
 
-# Fit and tune model
+# (1) Fit and tune model (2) evaluate each combination across the 5 CV folds, and (3) refit the model corresponding to the optimal hyperparameter combination.
 
 final_model <- train(
   x = X_train,
@@ -60,8 +68,9 @@ final_model <- train(
 )
 ```
 
-## Results
+## Results - Initial hyperparameter search
 
+We examine the initial output based on the initial tuning grid. Assessing the location of the maximum or any plateauing, we can then decide whether we need to perform another iteration of the hyperparameter tuning grid. Specifically, we assess whether our tuning grid captures the optimum, and whether changes in performance around the optimum are stable/not too steep. The former would show us whether we need to expand the range of our hyperparameter candidates, and the latter would indicate whether we need to provide finer hyperparameter values around the optimum region. 
 <!--
 Standard for all analyses: For each model, we report the optimal hyperparameters with corresponding cross-validation performance, visualize performance across hyperparameter configurations, and examine classification results using out-of-fold predictions. We also generate standardized patient-level prediction and performance metrics tables for subsequent model comparison (file 08). Finally, we include additional algorithm-specific results (e.g., variable importance for random forest) when appropriate.
 -->
@@ -124,6 +133,11 @@ metrics_table
 importance_results <- varImp(final_model)
 plot(importance_results, top = 20)
 ```
+
+## Results 2 - Refined hyperparameter search [optional]
+
+## Results 2 - Refined hyperparameter search [optional]
+
 
 ## Export outputs
 
