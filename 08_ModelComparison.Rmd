@@ -1,120 +1,334 @@
 # 08_ModelComparison
 
+**Status: Preliminary analysis — work in progress.**
+The results below are subject to further model development, hyperparameter tuning, and review in files 04-07.
+
+With six candidate models (Penalized Logistic Regression, Random Forest, PCA with K Nearest Neighbors, SVM Linear, SVM Radial, and SVM Polynomial), we compare and evaluate them using common criteria: accuracy, balanced accuracy, sensitivity, specificity, and ROC AUC.
+
 ## Load packages
-```{r, include=FALSE}
+
+```{r 08_ModelComparison_1}
 library(tidyverse)
 library(knitr)
 library(pROC)
-
-models <- c("logistic", "randomforest", "knn", "svm")
-required_files <- c(
-  paste0("results/", models, "_metrics.csv"),
-  paste0("results/", models, "_preds.csv")
-)
-stopifnot(all(file.exists(required_files)))
 ```
 
 ## Evaluation Criteria
-We evaluate all four candidate models using shared, stratified, patient-level cross-validation and standardized performance metrics.
-* **Model Fit / Complexity:** AIC and BIC (applicable to parametric models like Logistic Regression; `NA` for non-parametric models).
-* **Resampling Performance:** Cross-Validation Error (`CV_Error`).
-* **Classification Metrics:** Accuracy, Balanced Accuracy, Sensitivity, Specificity, and ROC-AUC.
+
+As established in file 02, we evaluate all six candidate models using shared, stratified, patient-level five-fold cross-validation and standardized performance metrics.
+
+We compare five performance metrics, each averaged across the five CV folds:
+
+- Accuracy
+- Balanced Accuracy
+- Sensitivity
+- Specificity
+- ROC AUC
+
+Given the outcome imbalance in our training dataset, overall accuracy may be misleading. We therefore examine balanced accuracy, sensitivity, and specificity in addition to overall accuracy. We use mean CV AUC as our primary model selection criterion.
 
 ## Standardized Model Outputs
-Each model script (`04`–`07`) exports two standardized CSVs to `results/` so they can be programmatically combined below:
-1. `results/<model>_metrics.csv`: One-row summary data frame with columns `Model`, `AIC`, `BIC`, `CV_Error`, `Accuracy`, `Balanced_Accuracy`, `Sensitivity`, `Specificity`, `ROC_AUC`.
-2. `results/<model>_preds.csv`: Patient-level out-of-fold predictions with columns `Model`, `id`, `Fold`, `Actual`, `Predicted`, `Prob_Class1`.
 
-```{r, include=FALSE}
-# Read and bind all 1-row metric CSVs into one master comparison data frame
+Each of the six model analyses (files 04-07) exports two standardized CSVs to the results folder so they can be programmatically combined below:
+
+1. `results/<model>_metrics.csv`: One-row summary data frame with columns `Model`, `Accuracy`, `Balanced_Accuracy`, `Sensitivity`, `Specificity`, and `ROC_AUC`.
+
+2. `results/<model>_preds.csv`: Patient-level out-of-fold predictions with columns `Model`, `id`, `Fold`, `Actual`, `Predicted`, and `Prob_Class1`.
+
+Each analysis also exports the complete fitted caret model object (`results/<model>_model.rds`), which includes any model-specific preprocessing information and will be used to generate test-set predictions if the model is selected in file 08.
+
+```{r 08_ModelComparison_2}
+# Define model identifiers
+models <- c(
+  "logistic",
+  "randomforest",
+  "knn",
+  "svm_linear",
+  "svm_radial",
+  "svm_polynomial"
+)
+
+# Define required input files
 metric_files <- paste0("results/", models, "_metrics.csv")
-comparison_df <- purrr::map_dfr(metric_files, read.csv) %>%
+pred_files <- paste0("results/", models, "_preds.csv")
+model_files <- paste0("results/", models, "_model.rds")
+
+required_files <- c(metric_files, pred_files, model_files)
+
+# Verify that all required files exist
+stopifnot(all(file.exists(required_files)))
+
+# Combine standardized performance metrics
+comparison_df <- map_dfr(metric_files, read.csv) %>%
   arrange(desc(ROC_AUC))
 
-# Read and bind patient-level out-of-fold predictions for overlaid ROC curves
-pred_files <- paste0("results/", models, "_preds.csv")
-all_preds_df <- purrr::map_dfr(pred_files, read.csv)
+# Combine patient-level out-of-fold predictions
+all_preds_df <- map_dfr(pred_files, read.csv)
+```
+
+## Verify Model Outputs
+
+As a data consistency check, we verify that all six models were evaluated using the same patients, outcome values, and CV fold assignments established in file 02.
+
+```{r 08_ModelComparison_3}
+# Load patient-level training data and shared CV object
+train_data <- read.csv("data/train.csv")
+cv_control <- readRDS("data/cv_control.rds")
+
+# Reconstruct expected patient-level validation fold assignments
+expected_preds <- bind_rows(
+  lapply(names(cv_control$indexOut), function(fold) {
+
+    idx <- cv_control$indexOut[[fold]]
+
+    tibble(
+      id = train_data$id[idx],
+      Fold = fold,
+      Actual = train_data$class[idx]
+    )
+  })
+)
+
+# Verify one metrics row per model
+stopifnot(
+  nrow(comparison_df) == length(models),
+  setequal(comparison_df$Model, models)
+)
+
+# Verify prediction coverage
+stopifnot(
+  setequal(all_preds_df$Model, models),
+  nrow(all_preds_df) == nrow(train_data) * length(models),
+  !anyDuplicated(all_preds_df[, c("Model", "id")])
+)
+
+# Verify outcomes and fold assignments against file 02
+for (model_name in models) {
+
+  model_check <- all_preds_df %>%
+    filter(Model == model_name) %>%
+    select(id, Fold, Actual)
+
+  stopifnot(
+    nrow(anti_join(
+      model_check,
+      expected_preds,
+      by = c("id", "Fold", "Actual")
+    )) == 0
+  )
+}
+
+# Verify valid predictions and probabilities
+stopifnot(
+  all(all_preds_df$Predicted %in% c(0, 1)),
+  !anyNA(all_preds_df$Prob_Class1),
+  all(between(all_preds_df$Prob_Class1, 0, 1))
+)
+
+all_preds_df %>%
+  count(Model)
 ```
 
 ## Performance Comparison
-```{r}
-# Include majority-class baseline based on patient-level training data.
-# Display formatted master comparison table (sorted by ROC-AUC)
-comparison_df %>%
-  mutate(across(where(is.numeric), ~ round(.x, 4))) %>%
+
+### Majority-Class Baseline
+
+Given the outcome imbalance, we establish a majority-class baseline for reference. Within each CV fold, the majority class in the corresponding training subset is used to predict the outcomes of all patients in the validation subset.
+
+```{r 08_ModelComparison_4}
+baseline_metrics <- bind_rows(
+  lapply(names(cv_control$index), function(fold) {
+
+    train_idx <- cv_control$index[[fold]]
+    val_idx <- cv_control$indexOut[[fold]]
+
+    majority_class <- as.integer(
+      mean(train_data$class[train_idx]) >= 0.5
+    )
+
+    actual <- train_data$class[val_idx]
+    predicted <- rep(majority_class, length(val_idx))
+
+    sensitivity <- mean(predicted[actual == 1] == 1)
+    specificity <- mean(predicted[actual == 0] == 0)
+
+    tibble(
+      Fold = fold,
+      Accuracy = mean(actual == predicted),
+      Balanced_Accuracy = (sensitivity + specificity) / 2,
+      Sensitivity = sensitivity,
+      Specificity = specificity,
+      ROC_AUC = 0.5
+    )
+  })
+) %>%
+  summarise(across(-Fold, mean)) %>%
+  mutate(Model = "majority_baseline") %>%
+  select(Model, Accuracy, Balanced_Accuracy,
+         Sensitivity, Specificity, ROC_AUC)
+
+baseline_metrics
+```
+
+### Comparison of Candidate Models
+
+We examine the standardized performance metrics of all six candidate models, ranked by mean CV AUC. We include the majority-class baseline for reference.
+
+```{r 08_ModelComparison_5}
+# Display formatted comparison table
+bind_rows(comparison_df, baseline_metrics) %>%
   knitr::kable(
-    caption = "Cross-Validation Performance Comparison Across All Four Models",
-    align = "lcccccccc"
+    digits = 4,
+    caption = "Cross-Validation Performance Comparison Across Six Candidate Models and Majority-Class Baseline"
   )
 ```
 
 ## Comparative Visualizations
-```{r, fig.width=8, fig.height=5}
-# Plot A: Overlaid ROC Curves
+
+### ROC Curve Comparison
+
+We construct ROC curves using pooled patient-level out-of-fold predictions for each of the six candidate models. Note that the AUC calculated from pooled predictions may differ from the mean CV AUC reported in our performance comparison table, which is calculated by averaging the AUCs from the five individual CV folds.
+
+```{r 08_ModelComparison_6, fig.width=8, fig.height=5}
+# Overlaid ROC curves
 roc_plot <- all_preds_df %>%
   group_by(Model) %>%
   group_map(~ {
-    roc_obj <- pROC::roc(.x$Actual, .x$Prob_Class1, quiet = TRUE)
+    roc_obj <- pROC::roc(
+      response = .x$Actual,
+      predictor = .x$Prob_Class1,
+      levels = c(0, 1),
+      direction = "<",
+      quiet = TRUE
+    )
+
     tibble(
       Model = .y$Model,
       Specificity = roc_obj$specificities,
       Sensitivity = roc_obj$sensitivities,
-      AUC = round(as.numeric(pROC::auc(roc_obj)), 3)
+      AUC = as.numeric(pROC::auc(roc_obj))
     )
   }) %>%
   bind_rows() %>%
-  mutate(Model_Label = paste0(Model, " (AUC = ", AUC, ")")) %>%
-  ggplot(aes(x = 1 - Specificity, y = Sensitivity, color = Model_Label)) +
-  geom_line(linewidth = 1.1) +
-  geom_abline(linetype = "dashed", color = "gray50") +
+  mutate(
+    Model_Label = paste0(Model, " (AUC = ", round(AUC, 3), ")")
+  ) %>%
+  ggplot(
+    aes(x = 1 - Specificity,
+        y = Sensitivity,
+        color = Model_Label)
+  ) +
+  geom_path(linewidth = 1.1) +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed",
+    color = "gray50"
+  ) +
   labs(
     title = "ROC Curve Comparison Across Models",
+    subtitle = "Based on pooled out-of-fold predictions",
     x = "False Positive Rate (1 - Specificity)",
     y = "True Positive Rate (Sensitivity)",
     color = "Model"
   ) +
   theme_minimal()
 
-print(roc_plot)
-ggsave("figures/08_roc_comparison.png", roc_plot, width = 8, height = 5, dpi = 300)
+roc_plot
 ```
 
-```{r, fig.width=8, fig.height=5}
-# Plot B: Grouped Bar Chart of Key Classification Metrics
+### Comparison of Classification Metrics
+
+```{r 08_ModelComparison_7, fig.width=10, fig.height=6}
+# Grouped bar chart of classification metrics
 metrics_plot <- comparison_df %>%
-  select(Model, Accuracy, Balanced_Accuracy, Sensitivity, Specificity, ROC_AUC) %>%
-  pivot_longer(-Model, names_to = "Metric", values_to = "Score") %>%
+  select(Model, Accuracy, Balanced_Accuracy,
+         Sensitivity, Specificity, ROC_AUC) %>%
+  pivot_longer(
+    -Model,
+    names_to = "Metric",
+    values_to = "Score"
+  ) %>%
   ggplot(aes(x = Metric, y = Score, fill = Model)) +
-  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_col(
+    position = position_dodge(width = 0.8),
+    width = 0.7
+  ) +
   coord_cartesian(ylim = c(0, 1)) +
   labs(
     title = "Cross-Validation Classification Metrics by Model",
     x = NULL,
-    y = "Score"
+    y = "Mean CV Score"
   ) +
   theme_minimal() +
-  theme(axis.text.x = element_text(angle = 20, hjust = 1))
+  theme(
+    axis.text.x = element_text(angle = 20, hjust = 1),
+    legend.position = "bottom"
+  )
 
-print(metrics_plot)
-ggsave("figures/08_metrics_comparison.png", metrics_plot, width = 8, height = 5, dpi = 300)
+metrics_plot
 ```
 
 ## Final Model Selection
-```{r}
-# Programmatically identify the top-performing model based on primary criterion (ROC-AUC)
+
+Consistent with our analytical framework established in file 02, we select the model with the highest mean CV AUC. We also examine the other performance metrics, particularly sensitivity, specificity, and balanced accuracy, to understand trade-offs in predictive performance across models.
+
+Slicemax() is added here in case there is an exact AUC tie.
+
+```{r 08_ModelComparison_8}
+# Identify the top-performing candidate model
 best_model_row <- comparison_df %>%
-  slice_max(order_by = ROC_AUC, n = 1, with_ties = FALSE)
+  slice_max(
+    order_by = ROC_AUC,
+    n = 1,
+    with_ties = FALSE
+  )
 
 best_model_name <- best_model_row$Model
+
+best_model_name
+
+knitr::kable(best_model_row, digits = 4)
 ```
 
-**Proposed primary selection criterion:** ROC-AUC (pending Checkpoint 2).
-
-* **Final Model Selection:** Pending model comparison and joint review.
-* **Trade-offs & Justification:** Compare predictive performance, interpretability, sensitivity and specificity, and stability across CV folds.
+<!--
+Add interpretation of comparative performance and justification of final model selection after all analyses are complete.
+-->
 
 ## Export outputs
-```{r, include=FALSE}
-# Save consolidated comparison table for final reporting
-write.csv(comparison_df, "results/08_model_comparison.csv", row.names = FALSE)
+
+```{r 08_ModelComparison_9}
+# Save consolidated model comparison table
+write.csv(
+  comparison_df,
+  "results/08_model_comparison.csv",
+  row.names = FALSE
+)
+
+# Save majority-class baseline metrics
+write.csv(
+  baseline_metrics,
+  "results/08_baseline_metrics.csv",
+  row.names = FALSE
+)
+
+# Save ROC comparison plot
+ggplot2::ggsave(
+  "figures/08_roc_comparison.png",
+  plot = roc_plot,
+  width = 8, height = 5, dpi = 300
+)
+
+# Save classification metrics comparison plot
+ggplot2::ggsave(
+  "figures/08_metrics_comparison.png",
+  plot = metrics_plot,
+  width = 10, height = 6, dpi = 300
+)
+
+# Save selected model identifier for file 09
+saveRDS(
+  best_model_name,
+  "results/best_model_name.rds"
+)
 ```
