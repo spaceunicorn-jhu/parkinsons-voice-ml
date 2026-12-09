@@ -1,38 +1,97 @@
 # 09_FinalPredictions
 
+**Status: Preliminary analysis — work in progress.**
+Final predictions are subject to completion of model development and selection in files 04-08.
+
 ## Load packages
-```{r 09_FinalPredictions_1, include=FALSE}
+
+```{r 09_FinalPredictions_1}
 library(tidyverse)
+library(caret)
 ```
 
 ## Load data
-```{r 09_FinalPredictions_2, include=FALSE}
-test_data <- read.csv("data/test.csv", stringsAsFactors = TRUE)
+
+We load the patient-level test dataset ("test_data") created in file 02 and define the predictor data frame ("X_test"), consistent with the predictor definitions used in files 04-07.
+
+```{r 09_FinalPredictions_2}
+test_data <- read.csv("data/test.csv")
+
+X_test <- test_data %>% select(-id, -class)
 ```
 
 ## Load Selected Model
+
+We load the model identifier selected in file 08 and the corresponding complete fitted caret model object exported from files 04-07. This model was fitted on the full training dataset using the optimal hyperparameter configuration identified through cross-validation.
+
 ```{r 09_FinalPredictions_3}
-# Load the final model selected in 08_ModelComparison.Rmd.
-# Ensure the model was fitted using the full training dataset (after optimal hyperparameters were selected using CV)
+# Load selected model identifier from file 08
+best_model_name <- readRDS("results/best_model_name.rds")
+
+best_model_name
+
+# Load complete fitted caret model object
+final_model <- readRDS(
+  paste0("results/", best_model_name, "_model.rds")
+)
+
+# Verify selected model and optimal hyperparameters
+final_model$method
+final_model$bestTune
 ```
 
 ## Final Predictions
+
+We apply the selected model to the patient-level test dataset. The predict() function automatically applies any model-specific preprocessing using parameters estimated from the full training dataset. Predicted outcomes are converted to the original binary outcome coding (1 = PD, 0 = NoPD).
+
 ```{r 09_FinalPredictions_4}
-# Apply preprocessing parameters (e.g., mean, SD) calculated from the full training dataset, after hyperparameter selection.
-# Generate patient-level predictions using the selected model.
-# Assign class (1 = PD, 0 = no PD).
+# Generate patient-level predictions
+test_preds <- predict(
+  final_model,
+  newdata = X_test,
+  type = "raw"
+)
+
+# Construct final predictions data frame
+final_predictions <- tibble(
+  id = test_data$id,
+  class = as.integer(test_preds == "PD")
+)
+
+head(final_predictions)
 ```
 
 ## Verify Predictions
+
+We verify that the final predictions dataset contains exactly one prediction per test patient, that all test patient IDs are represented, and that all predictions are valid binary outcomes.
+
 ```{r 09_FinalPredictions_5}
-# Verify one prediction per test patient.
-# Verify that all test patient IDs are represented.
-# Verify that all predicted outcomes are either 0 or 1.
-# Verify that there are no missing predictions.
-# Verify that the submission contains exactly two columns: id, class.
+# Verify submission dimensions, patient IDs, and predicted outcomes
+stopifnot(
+  nrow(final_predictions) == nrow(test_data),
+  !anyDuplicated(final_predictions$id),
+  identical(final_predictions$id, test_data$id),
+  all(final_predictions$class %in% c(0, 1)),
+  !anyNA(final_predictions),
+  identical(names(final_predictions), c("id", "class"))
+)
+
+# Examine dimensions
+dim(final_predictions)
+
+# Examine predicted outcome distribution
+table(final_predictions$class)
+prop.table(table(final_predictions$class))
 ```
 
 ## Export Outputs
+
+We export the final patient-level predictions as a CSV file containing two columns: patient ID (id) and predicted outcome (class).
+
 ```{r 09_FinalPredictions_6}
-# write.csv(final_predictions, "results/final_predictions.csv", row.names = FALSE)
+write.csv(
+  final_predictions,
+  "results/final_predictions.csv",
+  row.names = FALSE
+)
 ```
