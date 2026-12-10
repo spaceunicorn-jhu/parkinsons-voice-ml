@@ -10,7 +10,6 @@ Please feel free to modify the hyperparameter tuning grid, algorithm-specific mo
 here are just placeholders.
 
 However, please do NOT change the following:
-However, please do NOT change the following:
 • Data loading and predictor/outcome definitions (X_train, Y_train)
 • Shared CV fold assignments (cv_control) and training data row order
 • Model fitting and tuning using caret::train()
@@ -59,10 +58,13 @@ Y_train <- factor(
 ## Analysis
 
 ```{r 04_Logistic_4}
+cat("\n--- Regularized Logistic Regression ---\n")
 set.seed(123)
 
 # Define hyperparameter tuning grid
-# Jiawei: pls specify candidate values for alpha and lambda
+cat("The Hyperparameter Candidate Values:\n",
+    "  alpha: 0, 0.25, 0.5, 0.75, 1 \n",
+    "  lambda: [1e-4, 10], log spaced (50 total) \n")
 tune_grid <- expand.grid(
   alpha = seq(0, 1, by = 0.25),
   lambda = 10^seq(-4, 1, length.out = 50)
@@ -92,14 +94,20 @@ Standard for all analyses: For each model, we report the optimal hyperparameters
 
 ```{r 04_Logistic_5}
 # Optimal hyperparameters
-final_model$bestTune
+cat("Optimal Hyperparameters: \n")
+cat("  alpha =", final_model$bestTune$alpha, "\n")
+cat("  lambda =", final_model$bestTune$lambda, "\n")
 
 # Cross-validation performance metrics
+cat("Cross-Validation Performance Metrics:\n")
+cat("  Results:  \n")
 final_model$results
+cat("  Resample: \n")
 final_model$resample
 
 # Hyperparameter tuning plot
 tuning_plot <- ggplot(final_model)
+cat("Hyperparamter Tuning Plot: ")
 tuning_plot
 
 # Patient-level out-of-fold predictions
@@ -149,13 +157,14 @@ coefficients <- as.matrix(
   coef(final_model$finalModel,
        s = final_model$bestTune$lambda)
 )
-
+cat("Number of non-zero coefficients: ")
 nonzero_coefficients <- coefficients[
   rownames(coefficients) != "(Intercept)" &
     coefficients[, 1] != 0,
   , drop = FALSE
 ]
 
+cat("Number of non-zero coefficients: ")
 nrow(nonzero_coefficients)
 nonzero_coefficients
 ```
