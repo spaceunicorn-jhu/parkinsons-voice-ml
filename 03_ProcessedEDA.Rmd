@@ -49,7 +49,7 @@ write.csv(summary_numeric,
 
 # subset summary
 cat("\n--- Predictor Distributions by Subset) ---\n")
-var_book <- read_excel("data/PD_variable book.xlsx", sheet = "Sheet1") %>%
+var_book <- read_excel("data/PD_variable book.xlsx",  sheet = "Sheet1") %>%
   select(variable, subset = `feature subset`) %>%
   fill(subset, .direction = "down") %>%
   filter(!is.na(subset), subset != "-")
