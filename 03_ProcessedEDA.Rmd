@@ -64,7 +64,7 @@ summary_numeric %>%
     max_of_max = max(max, na.rm = TRUE),
     .groups = "drop"
   ) %>%
-  arrange(desc(n_features)) %>%
+  arrange(desc(n_predictors)) %>%
   print()
 
 # outlier check
