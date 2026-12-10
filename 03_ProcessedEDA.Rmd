@@ -24,19 +24,165 @@ feature_cols <- setdiff(names(train_data), c("id", "gender", "class"))
 ## Processed Feature Distributions (Jiawei)
 
 ```{r 03_ProcessedEDA_6}
+feature_cols <- train_data %>%
+  select(where(is.numeric)) %>%
+  select(-any_of(c("id", "gender", "class"))) %>%
+  names()
 
+summary_numeric <- train_data %>%
+  select(all_of(feature_cols)) %>%
+  pivot_longer(everything(), names_to = "feature", values_to = "value") %>%
+  group_by(feature) %>%
+  summarize(
+    n      = sum(!is.na(value)),
+    mean   = mean(value, na.rm = TRUE),
+    median = median(value, na.rm = TRUE),
+    sd     = sd(value, na.rm = TRUE),
+    min    = min(value, na.rm = TRUE),
+    max    = max(value, na.rm = TRUE)
+  )
+
+# export summary table of all numeric predictors
+write.csv(summary_numeric,
+          "results/feature_summary_by_predictor.csv",
+          row.names = FALSE)
+
+# subset summary
+cat("\n--- Predictor Distributions by Subset) ---\n")
+var_book <- read_excel("PD_variable book.xlsx", sheet = "Sheet1") %>%
+  select(variable, subset = `feature subset`) %>%
+  fill(subset, .direction = "down") %>%
+  filter(!is.na(subset), subset != "-")
+subset_map <- var_book$subset[match(feature_cols, var_book$variable)]
+
+summary_numeric %>%
+  mutate(subset = subset_map[match(feature, feature_cols)]) %>%
+  group_by(subset) %>%
+  summarize(
+    n_predictors = n(),
+    min_of_min = min(min, na.rm = TRUE),
+    max_of_max = max(max, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(n_features)) %>%
+  print()
+
+# outlier check
+cat("\n--- Outlier Check using IQR Rule) ---\n")
+
+outliers <- train_data %>%
+  select(all_of(feature_cols)) %>%
+  pivot_longer(everything(), names_to = "feature", values_to = "value") %>%
+  group_by(feature) %>%
+  summarize(
+    q1      = quantile(value, 0.25, na.rm = TRUE),
+    q3      = quantile(value, 0.75, na.rm = TRUE),
+    iqr     = q3 - q1,
+    n_out   = sum(value < q1 - 1.5 * iqr | value > q3 + 1.5 * iqr, na.rm = TRUE),
+    pct_out = round(100 * n_out / sum(!is.na(value)), 2),
+    .groups = "drop"
+  )
+
+cat("Median outlier rate across predictors:", median(outliers$pct_out, na.rm = TRUE), "%\n")
+cat("Maximum outlier rate across predictors:", max(outliers$pct_out, na.rm = TRUE), "%\n")
+cat("Predictors with > 5% outliers:", sum(outliers$pct_out > 5, na.rm = TRUE), "of", nrow(outliers), "\n\n")
 ```
 
 ## Feature Correlations and Redundancy (Jiawei)
 
 ```{r 03_ProcessedEDA_7}
+cat("\n--- Correlation among Numeric Predictors ---\n")
 
+# full correlation matrix
+corr_matrix <- cor(
+  train_data %>% select(all_of(feature_cols)),
+  use = "pairwise.complete.obs"
+)
+
+# pairs
+cat("\n--- Highly Correlated Predictor Pairs (|r| >= 0.9) ---\n")
+
+pairs <- as.data.frame(as.table(corr_matrix)) %>%
+  filter(Var1 != Var2) %>%
+  mutate(
+    pair = paste(pmin(as.character(Var1), as.character(Var2)),
+                 pmax(as.character(Var1), as.character(Var2)), sep = " | "),
+    r = Freq
+  ) %>%
+  distinct(pair, .keep_all = TRUE) %>%
+  select(pair, r) %>%
+  filter(abs(r) >= 0.9) %>%
+  arrange(desc(abs(r)))
+
+cat("Number of pairs with |r| >= 0.9:", nrow(pairs), "\n\n")
+print(head(pairs, 30))
+
+# redundancy
+cat("\n--- Redundant Predictor Clusters (|r| >= 0.9) ---\n")
+
+hc <- hclust(as.dist(1 - abs(cor_mat)), method = "average")
+clusters <- cutree(hc, h = 0.1)   # 1 - |r| <= 0.1  <=>  |r| >= 0.9
+
+cluster_tbl <- data.frame(feature = names(clusters), cluster = clusters) %>%
+  mutate(subset = subset_map[match(feature, feature_cols)])
+
+cat("Predictors in multi-member clusters (|r| >= 0.9):",
+    sum(duplicated(cluster_tbl$cluster) | duplicated(cluster_tbl$cluster, fromLast = TRUE)),
+    "of", nrow(cluster_tbl), "\n")
+cat("Number of clusters at |r| >= 0.9:", length(unique(clusters)), "\n")
+
+table(table(clusters))
 ```
 
 ## Feature Variability by Outcome (Jiawei)
 
 ```{r 03_ProcessedEDA_8}
+cat("\n--- Within-Patient Predictor Variability ---\n")
 
+# ICC one way random effects ANOVA
+icc_oneway <- function(df, feature, patient_col = "id", k = 3) {
+  d <- df %>%
+    select(patient = all_of(patient_col), value = all_of(feature)) %>%
+    filter(!is.na(value))
+  if (n_distinct(d$patient) < 2) return(NA_real_)
+  tab <- anova(aov(value ~ factor(patient), data = d))
+  MSB <- tab[["Mean Sq"]][1]
+  MSW <- tab[["Mean Sq"]][2]
+  as.numeric((MSB - MSW) / (MSB + (k - 1) * MSW))
+}
+
+# numeric ICCs
+icc_tbl <- tibble(
+  feature = feature_cols,
+  icc     = map_dbl(feature_cols, ~ icc_oneway(train_data, .x))
+) %>%
+  mutate(subset = subset_map[match(feature, feature_cols)])
+
+cat("\n--- ICC Distribution Summary ---\n")
+cat("Min:   ", min(icc_tbl$icc, na.rm = TRUE), "\n")
+cat("Median:", median(icc_tbl$icc, na.rm = TRUE), "\n")
+cat("Mean:  ", mean(icc_tbl$icc, na.rm = TRUE), "\n")
+cat("Max:   ", max(icc_tbl$icc, na.rm = TRUE), "\n\n")
+
+# low ICC
+cat("\n--- Number of Predictors with ICC < 0.5 ---\n")
+cat("Count:", sum(icc_tbl$icc < 0.5, na.rm = TRUE), "\n")
+cat("Number of Predictors with Negative ICC:",
+    sum(icc_tbl$icc < 0, na.rm = TRUE), "\n\n")
+
+cat("\n--- ICC Summary by Subset ---\n")
+icc_tbl %>%
+  group_by(subset) %>%
+  summarize(
+    n_features  = n(),
+    median_icc  = round(median(icc, na.rm = TRUE), 3),
+    min_icc     = round(min(icc, na.rm = TRUE), 3),
+    max_icc     = round(max(icc, na.rm = TRUE), 3),
+    n_icc_lt_05 = sum(icc < 0.5, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(median_icc)) %>%
+  print()
 ```
 
 ## Export outputs
