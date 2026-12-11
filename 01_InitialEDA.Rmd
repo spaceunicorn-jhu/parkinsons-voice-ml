@@ -305,14 +305,128 @@ icc_tbl %>%
 ## Export outputs
 
 ```{r 01_InitialEDA_9}
-# TEMPLATE FOR GRAPHS
-# Export figures (PNG, 300 dpi)
-# ggplot2::ggsave('figures/figure_name.png',
-#                 width = 8, height = 5, dpi = 300)
+## Export outputs
 
-# Export numerical results and tables (CSV)
-# write.csv(results_table,
-#           'results/table_name.csv',
-#           row.names = FALSE)
+# 1. Sample characteristics table
+sample_table <- tibble(
+  Characteristic = c(
+    "Patients",
+    "Voice recordings",
+    "Patients with PD",
+    "Patients without PD",
+    "Acoustic predictors",
+    "Missing predictor values"
+  ),
+  Training = c(
+    n_distinct(train_raw$id),
+    nrow(train_raw),
+    n_distinct(train_raw$id[train_raw$class == 1]),
+    n_distinct(train_raw$id[train_raw$class == 0]),
+    length(feature_cols),
+    sum(is.na(select(train_raw, -class)))
+  ),
+  Test = c(
+    n_distinct(test_raw$id),
+    nrow(test_raw),
+    NA,
+    NA,
+    length(feature_cols),
+    sum(is.na(select(test_raw, -class)))
+  )
+)
+
+knitr::kable(sample_table, caption = "Sample Characteristics")
+
+write.csv(sample_table,
+          "results/01_sample_characteristics.csv",
+          row.names = FALSE)
+
+
+# 2. Distribution of predictor scales
+scale_plot <- ggplot(
+  filter(summary_numeric, sd > 0),
+  aes(x = log10(sd))
+) +
+  geom_histogram(bins = 40, fill = "steelblue", color = "white") +
+  labs(
+    title = "Distribution of Predictor Scales",
+    x = "Log10(Standard Deviation)",
+    y = "Number of Predictors"
+  ) +
+  theme_bw()
+
+scale_plot
+
+ggsave("figures/01_predictor_scales.png",
+       plot = scale_plot,
+       width = 7, height = 4, dpi = 300)
+
+
+# 3. Distribution of outlier rates
+outlier_plot <- ggplot(outliers, aes(x = pct_out)) +
+  geom_histogram(bins = 30, fill = "steelblue", color = "white") +
+  geom_vline(xintercept = 5, linetype = "dashed", color = "red") +
+  labs(
+    title = "Distribution of Predictor Outlier Rates",
+    x = "Outlier Rate (%)",
+    y = "Number of Predictors"
+  ) +
+  theme_bw()
+
+outlier_plot
+
+ggsave("figures/01_outlier_distribution.png",
+       plot = outlier_plot,
+       width = 7, height = 4, dpi = 300)
+
+
+# 4. Clustered correlation heatmap
+corr_ordered <- corr_matrix[hc$order, hc$order]
+
+heatmap_data <- as.data.frame(as.table(corr_ordered))
+
+correlation_plot <- ggplot(
+  heatmap_data,
+  aes(x = Var1, y = Var2, fill = abs(Freq))
+) +
+  geom_raster() +
+  scale_fill_gradient(
+    low = "white", high = "steelblue",
+    limits = c(0, 1),
+    name = "|r|"
+  ) +
+  coord_fixed() +
+  labs(title = "Clustered Predictor Correlation Matrix") +
+  theme_void() +
+  theme(plot.title = element_text(hjust = 0.5))
+
+correlation_plot
+
+ggsave("figures/01_correlation_heatmap.png",
+       plot = correlation_plot,
+       width = 7, height = 6, dpi = 300)
+
+
+# 5. Distribution of intraclass correlations
+icc_plot <- ggplot(
+  filter(icc_tbl, is.finite(icc)),
+  aes(x = icc)
+) +
+  geom_histogram(bins = 30, fill = "steelblue", color = "white") +
+  geom_vline(xintercept = 0.5, linetype = "dashed", color = "red") +
+  labs(
+    title = "Distribution of Intraclass Correlation Coefficients",
+    x = "ICC",
+    y = "Number of Predictors"
+  ) +
+  theme_bw()
+
+icc_plot
+
+ggsave("figures/01_icc_distribution.png",
+       plot = icc_plot,
+       width = 7, height = 4, dpi = 300)
+
 ```
+
 
