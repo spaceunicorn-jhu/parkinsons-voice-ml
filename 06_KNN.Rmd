@@ -61,13 +61,12 @@ We implement standardization and PCA within cross-validation. We tune both the n
 set.seed(123)
 
 # Define hyperparameter tuning grids
-# Jiawei: pls specify candidate values for k and the number of retained principal components
 
 tune_grid <- expand.grid(
   k = c(3, 5, 7, 11, 15, 21)
 )
 
-pca_grid <- c(5, 10, 20, 30, 50)
+pca_grid <- c(5, 10, 20, 30, 50, 75, 100, 150, 200)
 
 # Fit and tune KNN for each PCA configuration
 
