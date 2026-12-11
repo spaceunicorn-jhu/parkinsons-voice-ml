@@ -1,0 +1,2 @@
+"Model","Accuracy","Balanced_Accuracy","Sensitivity","Specificity","ROC_AUC"
+"knn",0.79609756097561,0.618181818181818,0.98,0.256363636363636,0.831212121212121

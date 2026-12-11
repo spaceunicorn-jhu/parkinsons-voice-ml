@@ -1,0 +1,9 @@
+"Characteristic","Value"
+"Number of patients",201
+"Number of acoustic predictors",752
+"SD range (orders of magnitude)",30.22
+"Median outlier rate (%)",6.47
+"Predictors with > 5% outliers",409
+"Highly correlated predictor pairs",2483
+"Predictors in multi-member clusters",480
+"Multi-member clusters",129

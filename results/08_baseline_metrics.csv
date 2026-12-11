@@ -1,0 +1,2 @@
+"Model","Accuracy","Balanced_Accuracy","Sensitivity","Specificity","ROC_AUC"
+"majority_baseline",0.746341463414634,0.5,1,0,0.5

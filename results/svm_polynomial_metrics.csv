@@ -1,0 +1,2 @@
+"Model","Accuracy","Balanced_Accuracy","Sensitivity","Specificity","ROC_AUC"
+"svm_polynomial",0.845853658536585,0.721212121212121,0.973333333333333,0.469090909090909,0.868363636363636

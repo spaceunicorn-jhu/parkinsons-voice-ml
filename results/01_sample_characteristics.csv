@@ -1,0 +1,7 @@
+"Characteristic","Training","Test"
+"Patients",201,51
+"Voice recordings",603,153
+"Patients with PD",150,NA
+"Patients without PD",51,NA
+"Acoustic predictors",752,752
+"Missing predictor values",0,0
