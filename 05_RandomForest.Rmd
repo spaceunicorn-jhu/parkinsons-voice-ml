@@ -69,7 +69,7 @@ final_model <- train(
 )
 ```
 
-## Results 1
+### Results 1
 
 These are the standardized results for model comparison.
 
@@ -163,7 +163,7 @@ model_2 <- train(
 )
 ```
 
-## Results 2
+### Results 2
 ```{r r 05_RandomForest_5.5b}
 
 # Optimal hyperparameters
