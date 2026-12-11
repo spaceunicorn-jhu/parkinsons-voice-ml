@@ -156,6 +156,12 @@ summary_numeric <- train_raw %>%
     max    = max(value, na.rm = TRUE)
   )
 
+# Assess heterogeneity in predictor scales
+log_sd_range <- range(log10(summary_numeric$sd[summary_numeric$sd > 0]))
+
+cat("\n--- Predictor Scale Heterogeneity ---\n")
+cat("Log10 SD range:", log_sd_range, "\n")
+cat("Orders of magnitude:", round(diff(log_sd_range), 2), "\n")
 # export summary table of all numeric predictors
 write.csv(summary_numeric,
           "results/feature_summary_by_predictor.csv",
