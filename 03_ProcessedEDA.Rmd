@@ -138,14 +138,42 @@ table(table(clusters))
 ## Export outputs
 
 ```{r 03_ProcessedEDA_9}
-# TEMPLATE FOR GRAPHS
-# Export figures (PNG, 300 dpi)
-# ggplot2::ggsave('figures/figure_name.png',
-#                 width = 8, height = 5, dpi = 300)
+## Export outputs
 
-# Export numerical results and tables (CSV)
-# write.csv(results_table,
-#           'results/table_name.csv',
-#           row.names = FALSE)
+# Summary of post-aggregation predictor characteristics
+processed_eda_table <- tibble(
+  Characteristic = c(
+    "Number of patients",
+    "Number of acoustic predictors",
+    "SD range (orders of magnitude)",
+    "Median outlier rate (%)",
+    "Predictors with > 5% outliers",
+    "Highly correlated predictor pairs",
+    "Predictors in multi-member clusters",
+    "Multi-member clusters"
+  ),
+  Value = c(
+    nrow(train_data),
+    length(feature_cols),
+    round(diff(range(log10(summary_numeric$sd[
+      summary_numeric$sd > 0]))), 2),
+    median(outliers$pct_out, na.rm = TRUE),
+    sum(outliers$pct_out > 5, na.rm = TRUE),
+    nrow(pairs),
+    sum(table(clusters)[table(clusters) > 1]),
+    sum(table(clusters) > 1)
+  )
+)
+
+knitr::kable(
+  processed_eda_table,
+  caption = "Post-Aggregation Predictor Characteristics"
+)
+
+write.csv(processed_eda_table,
+          "results/03_processed_eda_summary.csv",
+          row.names = FALSE)
+
+```
 ```
 
