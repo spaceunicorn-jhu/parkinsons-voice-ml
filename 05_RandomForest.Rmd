@@ -1,8 +1,6 @@
 # Random Forest
 
-**Status: Preliminary analysis — work in progress.**
 
-The code below is not final; it establishes the shared analytical framework. Hyperparameter values are placeholders, and the results are subject to further model development, tuning, and review.
 
 ## Load packages
 

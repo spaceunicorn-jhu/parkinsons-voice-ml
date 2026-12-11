@@ -1,6 +1,5 @@
 # 08_ModelComparison
 
-**Status: Preliminary analysis — work in progress.**
 The results below are subject to further model development, hyperparameter tuning, and review in files 04-07.
 
 With six candidate models (Penalized Logistic Regression, Random Forest, PCA with K Nearest Neighbors, SVM Linear, SVM Radial, and SVM Polynomial), we compare and evaluate them using common criteria: accuracy, balanced accuracy, sensitivity, specificity, and ROC AUC.

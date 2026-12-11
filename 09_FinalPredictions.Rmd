@@ -1,6 +1,5 @@
 # 09_FinalPredictions
 
-**Status: Preliminary analysis — work in progress.**
 Final predictions are subject to completion of model development and selection in files 04-08.
 
 ## Load packages
