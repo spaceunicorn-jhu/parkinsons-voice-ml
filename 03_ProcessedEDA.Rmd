@@ -135,57 +135,6 @@ cat("Number of clusters at |r| >= 0.9:", length(unique(clusters)), "\n")
 table(table(clusters))
 ```
 
-## Feature Variability by Outcome (Jiawei)
-
-```{r 03_ProcessedEDA_8}
-cat("\n--- Within-Patient Predictor Variability ---\n")
-
-# ICC one way random effects ANOVA
-icc_oneway <- function(df, feature, patient_col = "id", k = 3) {
-  d <- df %>%
-    select(patient = all_of(patient_col), value = all_of(feature)) %>%
-    filter(!is.na(value))
-  if (n_distinct(d$patient) < 2) return(NA_real_)
-  tab <- anova(aov(value ~ factor(patient), data = d))
-  MSB <- tab[["Mean Sq"]][1]
-  MSW <- tab[["Mean Sq"]][2]
-  as.numeric((MSB - MSW) / (MSB + (k - 1) * MSW))
-}
-
-# numeric ICCs
-icc_tbl <- tibble(
-  feature = feature_cols,
-  icc     = map_dbl(feature_cols, ~ icc_oneway(train_data, .x))
-) %>%
-  mutate(subset = subset_map[match(feature, feature_cols)])
-
-cat("\n--- ICC Distribution Summary ---\n")
-cat("Min:   ", min(icc_tbl$icc, na.rm = TRUE), "\n")
-cat("Median:", median(icc_tbl$icc, na.rm = TRUE), "\n")
-cat("Mean:  ", mean(icc_tbl$icc, na.rm = TRUE), "\n")
-cat("Max:   ", max(icc_tbl$icc, na.rm = TRUE), "\n\n")
-
-# low ICC
-cat("\n--- Number of Predictors with ICC < 0.5 ---\n")
-cat("Count:", sum(icc_tbl$icc < 0.5, na.rm = TRUE), "\n")
-cat("Number of Predictors with Negative ICC:",
-    sum(icc_tbl$icc < 0, na.rm = TRUE), "\n\n")
-
-cat("\n--- ICC Summary by Subset ---\n")
-icc_tbl %>%
-  group_by(subset) %>%
-  summarize(
-    n_features  = n(),
-    median_icc  = round(median(icc, na.rm = TRUE), 3),
-    min_icc     = round(min(icc, na.rm = TRUE), 3),
-    max_icc     = round(max(icc, na.rm = TRUE), 3),
-    n_icc_lt_05 = sum(icc < 0.5, na.rm = TRUE),
-    .groups = "drop"
-  ) %>%
-  arrange(desc(median_icc)) %>%
-  print()
-```
-
 ## Export outputs
 
 ```{r 03_ProcessedEDA_9}
