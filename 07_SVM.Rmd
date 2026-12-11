@@ -35,35 +35,6 @@ Y_train <- factor(
 )
 ```
 
-## Optional Iteration Structure
-
-If iteration is necessary after the initial hyperparameter search, we will add a second section for refined parameter search, with the following outline.Note that final model selection will be done within each kernel section.
-
-```{r}
-
-## Linear kernel
-### Analysis 1 — Initial hyperparameter search
-### Results 1
-### Analysis 2 — Refined hyperparameter search (if warranted)
-### Results 2
-
-## Radial kernel
-### Analysis 1 — Initial hyperparameter search
-### Results 1
-### Analysis 2 — Refined hyperparameter search (if warranted)
-### Results 2
-
-## Polynomial kernel
-### Analysis 1 — Initial hyperparameter search
-### Results 1
-### Analysis 2 — Refined hyperparameter search (if warranted)
-### Results 2
-
-## Results
-
-## Export outputs
-```
-
 ## Analysis
 
 We will fit SVM models using linear, radial, and polynomial kernels. Hyperparameter tuning will be conducted separately for each kernel using the shared CV folds, with mean CV AUC as the selection criterion. Zero-variance predictors will be removed, and the remaining predictors are standardized within cross-validation.
