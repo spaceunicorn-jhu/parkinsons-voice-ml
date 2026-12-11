@@ -307,39 +307,39 @@ icc_tbl %>%
 ```{r 01_InitialEDA_9}
 ## Export outputs
 
-# 1. Sample characteristics table
-sample_table <- tibble(
-  Characteristic = c(
-    "Patients",
-    "Voice recordings",
-    "Patients with PD",
-    "Patients without PD",
-    "Acoustic predictors",
-    "Missing predictor values"
-  ),
-  Training = c(
-    n_distinct(train_raw$id),
-    nrow(train_raw),
-    n_distinct(train_raw$id[train_raw$class == 1]),
-    n_distinct(train_raw$id[train_raw$class == 0]),
-    length(feature_cols),
-    sum(is.na(select(train_raw, -class)))
-  ),
-  Test = c(
-    n_distinct(test_raw$id),
-    nrow(test_raw),
-    NA,
-    NA,
-    length(feature_cols),
-    sum(is.na(select(test_raw, -class)))
-  )
-)
-
-knitr::kable(sample_table, caption = "Sample Characteristics")
-
-write.csv(sample_table,
-          "results/01_sample_characteristics.csv",
-          row.names = FALSE)
+# 1. Sample characteristics table (optional; not needed for report)
+# sample_table <- tibble(
+#   Characteristic = c(
+#     "Patients",
+#     "Voice recordings",
+#     "Patients with PD",
+#     "Patients without PD",
+#     "Acoustic predictors",
+#     "Missing predictor values"
+#   ),
+#   Training = c(
+#     n_distinct(train_raw$id),
+#     nrow(train_raw),
+#     n_distinct(train_raw$id[train_raw$class == 1]),
+#     n_distinct(train_raw$id[train_raw$class == 0]),
+#     length(feature_cols),
+#     sum(is.na(select(train_raw, -class)))
+#   ),
+#   Test = c(
+#     n_distinct(test_raw$id),
+#     nrow(test_raw),
+#     NA,
+#     NA,
+#     length(feature_cols),
+#     sum(is.na(select(test_raw, -class)))
+#   )
+# )
+#
+# knitr::kable(sample_table, caption = "Sample Characteristics")
+#
+# write.csv(sample_table,
+#           "results/01_sample_characteristics.csv",
+#           row.names = FALSE)
 
 
 # 2. Distribution of predictor scales
@@ -362,22 +362,22 @@ ggsave("figures/01_predictor_scales.png",
        width = 7, height = 4, dpi = 300)
 
 
-# 3. Distribution of outlier rates
-outlier_plot <- ggplot(outliers, aes(x = pct_out)) +
-  geom_histogram(bins = 30, fill = "steelblue", color = "white") +
-  geom_vline(xintercept = 5, linetype = "dashed", color = "red") +
-  labs(
-    title = "Distribution of Predictor Outlier Rates",
-    x = "Outlier Rate (%)",
-    y = "Number of Predictors"
-  ) +
-  theme_bw()
-
-outlier_plot
-
-ggsave("figures/01_outlier_distribution.png",
-       plot = outlier_plot,
-       width = 7, height = 4, dpi = 300)
+# 3. Distribution of outlier rates (optional; not needed for report)
+# outlier_plot <- ggplot(outliers, aes(x = pct_out)) +
+#   geom_histogram(bins = 30, fill = "steelblue", color = "white") +
+#   geom_vline(xintercept = 5, linetype = "dashed", color = "red") +
+#   labs(
+#     title = "Distribution of Predictor Outlier Rates",
+#     x = "Outlier Rate (%)",
+#     y = "Number of Predictors"
+#   ) +
+#   theme_bw()
+#
+# outlier_plot
+#
+# ggsave("figures/01_outlier_distribution.png",
+#        plot = outlier_plot,
+#        width = 7, height = 4, dpi = 300)
 
 
 # 4. Clustered correlation heatmap
@@ -426,6 +426,8 @@ icc_plot
 ggsave("figures/01_icc_distribution.png",
        plot = icc_plot,
        width = 7, height = 4, dpi = 300)
+
+```
 
 ```
 
