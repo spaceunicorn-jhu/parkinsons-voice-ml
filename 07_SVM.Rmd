@@ -173,26 +173,35 @@ for (model_name in names(svm_models)) {
   print(final_model$results)
   print(final_model$resample)
 
-# Hyperparameter tuning plot
-plot_titles <- c(
-  svm_linear = "Linear SVM",
-  svm_radial = "Radial SVM",
-  svm_polynomial = "Polynomial SVM"
-)
+  # Hyperparameter tuning plot
+  plot_titles <- c(
+    svm_linear = "Linear SVM",
+    svm_radial = "Radial SVM",
+    svm_polynomial = "Polynomial SVM"
+  )
 
-tuning_plot <- ggplot(final_model) +
-  scale_x_log10(
-    breaks = sort(unique(final_model$results$C))
-  ) +
-  labs(
-    title = plot_titles[[model_name]],
-    x = "Cost (C)",
-    y = "Mean CV AUC"
-  ) +
-  theme_bw() +
-  theme(plot.title = element_text(hjust = 0.5))
+  if (model_name == "svm_radial") {
+    x_breaks <- sort(unique(final_model$results$sigma))
+    x_label <- "Sigma"
+  } else {
+    x_breaks <- sort(unique(final_model$results$C))
+    x_label <- "Cost (C)"
+  }
 
-print(tuning_plot)
+  tuning_plot <- ggplot(final_model) +
+    scale_x_log10(
+      breaks = x_breaks,
+      labels = format(x_breaks, scientific = FALSE, trim = TRUE)
+    ) +
+    labs(
+      title = plot_titles[[model_name]],
+      x = x_label,
+      y = "Mean CV AUC"
+    ) +
+    theme_bw() +
+    theme(plot.title = element_text(hjust = 0.5))
+
+  print(tuning_plot)
 
   # Patient-level out-of-fold predictions
   preds_table <- final_model$pred %>%
@@ -278,4 +287,13 @@ for (model_name in names(svm_models)) {
     paste0("results/", model_name, "_model.rds")
   )
 }
+
+# to calculate specific sensitivity/specificity value combinations:
+# pROC::coords(
+# +     roc_logistic,
+# +     x = 0.75,
+# +     input = "specificity",
+# +     ret = c("threshold", "sensitivity", "specificity")
+# + )
+
 ```
