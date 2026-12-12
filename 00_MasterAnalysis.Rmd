@@ -1,6 +1,9 @@
 ---
 title: "Parkinson's Disease Prediction Using Voice Recordings"
 subtitle: "Group Machine Learning Analysis"
+author:
+        - "Regina Mercado"
+        - "Jiawei Yao"
 output:
   html_document:
     theme: flatly

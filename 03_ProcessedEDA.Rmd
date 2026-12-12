@@ -22,7 +22,7 @@ test_data <- read.csv("data/test.csv")
 feature_cols <- setdiff(names(train_data), c("id", "gender", "class"))
 ```
 
-## Processed Feature Distributions (Jiawei)
+## Processed Feature Distributions
 
 ```{r 03_ProcessedEDA_6}
 feature_cols <- train_data %>%
@@ -89,7 +89,7 @@ cat("Maximum outlier rate across predictors:", max(outliers$pct_out, na.rm = TRU
 cat("Predictors with > 5% outliers:", sum(outliers$pct_out > 5, na.rm = TRUE), "of", nrow(outliers), "\n\n")
 ```
 
-## Feature Correlations and Redundancy (Jiawei)
+## Feature Correlations and Redundancy
 
 ```{r 03_ProcessedEDA_7}
 cat("\n--- Correlation among Numeric Predictors ---\n")

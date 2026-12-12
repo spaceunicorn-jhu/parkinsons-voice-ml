@@ -29,7 +29,7 @@ test_raw <- read.csv(
 )
 ```
 
-## Sample Structure and Data Integrity (Regina)
+## Sample Structure and Data Integrity
 
 ```{r 01_InitialEDA_3}
 cat("\n--- Dataset Dimensions ---\n")
@@ -75,7 +75,7 @@ train_raw %>%
   print()
 ```
 
-## Outcome Distribution and Class Imbalance (Regina)
+## Outcome Distribution and Class Imbalance
 
 ```{r 01_InitialEDA_4}
 cat("\n--- Patient-Level Outcome Distribution ---\n")
@@ -94,7 +94,7 @@ cat("\n--- Majority-Class Baseline Accuracy ---\n")
 cat(round(max(outcome_table$proportion) * 100, 2), "%\n")
 ```
 
-## Missingness (Regina)
+## Missingness
 
 ```{r 01_InitialEDA_5}
 cat("\n--- Total Missing Values ---\n")
@@ -116,7 +116,7 @@ cat("Training:", sum(!complete.cases(select(train_raw, -class))), "\n")
 cat("Test:", sum(!complete.cases(select(test_raw, -class))), "\n")
 ```
 
-## Feature Distributions and Outliers (Jiawei)
+## Feature Distributions and Outliers
 ```{r 01_InitialEDA_6}
 cat("\n--- Training Set Categorical Data Summary) ---\n")
 train_raw %>%
@@ -208,7 +208,7 @@ cat("Maximum outlier rate across predictors:", max(outliers$pct_out, na.rm = TRU
 cat("Predictors with > 5% outliers:", sum(outliers$pct_out > 5, na.rm = TRUE), "of", nrow(outliers), "\n\n")
 ```
 
-## Feature Correlations and Redundancy (Jiawei)
+## Feature Correlations and Redundancy
 
 ```{r 01_InitialEDA_7}
 
@@ -257,7 +257,7 @@ table(table(clusters))
 # NEED TO SELECT PREDICTOR PER CLUSTER
 ```
 
-## Within-Patient Feature Variability (Jiawei)
+## Within-Patient Feature Variability
 
 ```{r 01_InitialEDA_8}
 cat("\n--- Within-Patient Predictor Variability ---\n")
