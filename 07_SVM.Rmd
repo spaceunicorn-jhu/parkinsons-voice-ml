@@ -173,11 +173,26 @@ for (model_name in names(svm_models)) {
   print(final_model$results)
   print(final_model$resample)
 
-  # Hyperparameter tuning plot
-  tuning_plot <- ggplot(final_model) +
-    labs(title = model_name)
+# Hyperparameter tuning plot
+plot_titles <- c(
+  svm_linear = "Linear SVM",
+  svm_radial = "Radial SVM",
+  svm_polynomial = "Polynomial SVM"
+)
 
-  print(tuning_plot)
+tuning_plot <- ggplot(final_model) +
+  scale_x_log10(
+    breaks = sort(unique(final_model$results$C))
+  ) +
+  labs(
+    title = plot_titles[[model_name]],
+    x = "Cost (C)",
+    y = "Mean CV AUC"
+  ) +
+  theme_bw() +
+  theme(plot.title = element_text(hjust = 0.5))
+
+print(tuning_plot)
 
   # Patient-level out-of-fold predictions
   preds_table <- final_model$pred %>%
