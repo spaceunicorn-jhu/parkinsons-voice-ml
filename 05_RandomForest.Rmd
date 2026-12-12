@@ -84,8 +84,8 @@ final_model$results
 final_model$resample
 
 # Hyperparameter tuning plot
-tuning_plot <- ggplot(final_model)
-tuning_plot
+tuning_plot_initial <- ggplot(final_model)
+tuning_plot_initial
 
 # Patient-level out-of-fold predictions
 preds_table <- final_model$pred %>%
@@ -260,10 +260,17 @@ plot(importance_results, top = 20)
 ## Export outputs
 
 ```{r 05_RandomForest_6}
-# Save hyperparameter tuning plot (PNG, 300 dpi)
+# Save initial hyperparameter tuning plot (PNG, 300 dpi)
 ggplot2::ggsave(
-  "figures/05_randomforest_diagnostic.png",
-  plot = tuning_plot,
+  "figures/05_randomforest_initial_diagnostic.png",
+  plot = tuning_plot_initial,
+  width = 8, height = 5, dpi = 300
+)
+
+# Save refined hyperparameter tuning plot (PNG, 300 dpi)
+ggplot2::ggsave(
+  "figures/05_randomforest_refined_diagnostic.png",
+  plot = tuning_plot_2,
   width = 8, height = 5, dpi = 300
 )
 
