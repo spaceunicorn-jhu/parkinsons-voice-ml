@@ -65,6 +65,7 @@ final_model <- train(
   metric = "ROC",
   tuneGrid = tune_grid
 )
+final_model_initial <- final_model
 ```
 ### Results 1
 
@@ -83,7 +84,7 @@ final_model$results
 final_model$resample
 
 # Hyperparameter tuning plot
-tuning_plot_initial <- ggplot(final_model) +
+tuning_plot_initial <- ggplot(final_model_initial)
   labs(x = "Number of Candidate Predictors per Split (mtry)", y = "Mean CV AUC")
 
 tuning_plot_initial
