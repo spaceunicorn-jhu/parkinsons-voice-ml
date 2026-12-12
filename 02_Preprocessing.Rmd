@@ -1,5 +1,16 @@
 # 02_Preprocessing
 
+```{r 02_Preprocessing_setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = TRUE,
+  comment = NA,
+  collapse = TRUE
+)
+```
+
+
 ## Load packages
 
 ```{r 02_Preprocessing_1}

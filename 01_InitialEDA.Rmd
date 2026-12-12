@@ -2,7 +2,7 @@
 
 ```{r 01_InitialEDA_setup, include=FALSE}
 knitr::opts_chunk$set(
-  echo = FALSE,
+  echo = TRUE,
   message = FALSE,
   warning = TRUE,
   comment = NA,
