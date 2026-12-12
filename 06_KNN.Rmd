@@ -1,4 +1,4 @@
-# K-Nearest Neighbors (KNN)
+# 06_K-Nearest Neighbors (KNN)
 
 
 <!--

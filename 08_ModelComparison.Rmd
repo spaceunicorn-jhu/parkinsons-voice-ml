@@ -28,13 +28,13 @@ Given the outcome imbalance in our training dataset, overall accuracy may be mis
 
 ## Standardized Model Outputs
 
-Each of the six model analyses (files 04-07) exports two standardized CSVs to the results folder so they can be programmatically combined below:
+We export each of the six model analyses (files 04-07) to two standardized CSVs in the results folder so they can be  combined below:
 
-1. `results/<model>_metrics.csv`: One-row summary data frame with columns `Model`, `Accuracy`, `Balanced_Accuracy`, `Sensitivity`, `Specificity`, and `ROC_AUC`.
+1. results/<model>_metrics.csv: One-row summary data frame with columns Model, Accuracy, Balanced_Accuracy, Sensitivity, Specificity, ROC_AUC
 
-2. `results/<model>_preds.csv`: Patient-level out-of-fold predictions with columns `Model`, `id`, `Fold`, `Actual`, `Predicted`, and `Prob_Class1`.
+2. results/<model>_preds.csv: Patient-level out-of-fold predictions with columns Model, id, Fold, Actual, Predicted, and Prob_Class1
 
-Each analysis also exports the complete fitted caret model object (`results/<model>_model.rds`), which includes any model-specific preprocessing information and will be used to generate test-set predictions if the model is selected in file 08.
+The complete fitted caret model object (results/<model>_model.rds) is also exported. This includes any model-specific preprocessing information and will be used to generate test-set predictions if the model "wins" in file 08.
 
 ```{r 08_ModelComparison_2}
 # Define model identifiers
@@ -180,6 +180,8 @@ bind_rows(comparison_df, baseline_metrics) %>%
     digits = 4,
     caption = "Cross-Validation Performance Comparison Across Six Candidate Models and Majority-Class Baseline"
   )
+
+
 ```
 
 ## Comparative Visualizations
@@ -234,6 +236,14 @@ roc_plot <- all_preds_df %>%
   theme_minimal()
 
 roc_plot
+
+# to calculate specific sensitivity/specificity value combinations:
+# pROC::coords(
+# +     roc_logistic[REPLACE WITH "roc_modelname"],
+# +     x = 0.75,
+# +     input = "specificity",
+# +     ret = c("threshold", "sensitivity", "specificity")
+# + )
 ```
 
 ### Comparison of Classification Metrics

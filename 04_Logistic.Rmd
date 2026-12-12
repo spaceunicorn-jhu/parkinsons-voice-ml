@@ -1,4 +1,4 @@
-# Regularized Logistic Regression
+# 04_Regularized Logistic Regression
 
 
 <!--

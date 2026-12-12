@@ -11,7 +11,7 @@ output:
     toc: true
     toc_float: true
     toc_depth: 3
-    number_sections: true
+    number_sections: false
     code_folding: show
 ---
 

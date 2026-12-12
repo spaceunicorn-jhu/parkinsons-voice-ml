@@ -1,4 +1,4 @@
-# Support Vector Machines (SVM)
+# 07_Support Vector Machines (SVM)
 
 
 
@@ -78,7 +78,7 @@ We will center and scale all variables.
 
 Our tune grid includes two hyperparameters, C, the cost penalty for margin violations, and sigma, the radial kernel parameter. Larger values of C will penalize margin violations more heavily. Larger values of sigma make the influence of each observation more localized, corresponding to a more intricate / flexible (more "bumpy") decision boundary.
 
-Our initial setup will include 5 cost x 5 sigma = 25 configurations. This corresponds to 25 x 5 CV folds = 125 CV evaluations.
+Our initial setup includes 5 cost x 5 sigma = 25 configurations. This corresponds to 25 x 5 CV folds = 125 CV evaluations.
 
 ```{r 07_SVM_4b}
 set.seed(123)
@@ -102,6 +102,7 @@ final_model_radial <- train(
   tuneGrid = tune_grid_radial
 )
 ```
+During hyperparameter tuning, some radial SVM fits reached the maximum number of optimization interations. This means that convergence was not guaranteed for all candidate configurations. However, the tuning procedure completed successfully and produced a final fitted model.
 
 ### Polynomial kernel
 
@@ -137,6 +138,7 @@ final_model_polynomial <- train(
   tuneGrid = tune_grid_polynomial
 )
 ```
+During hyperparameter tuning, some polynomial SVM fits reached the maximum number of optimization interations. This means that convergence was not guaranteed for all candidate configurations. However, the tuning procedure completed successfully and produced a final fitted model.
 
 ## Results
 
@@ -287,13 +289,5 @@ for (model_name in names(svm_models)) {
     paste0("results/", model_name, "_model.rds")
   )
 }
-
-# to calculate specific sensitivity/specificity value combinations:
-# pROC::coords(
-# +     roc_logistic,
-# +     x = 0.75,
-# +     input = "specificity",
-# +     ret = c("threshold", "sensitivity", "specificity")
-# + )
 
 ```
